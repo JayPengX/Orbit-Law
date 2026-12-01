@@ -92,14 +92,14 @@ jobs:
       # rulings.yml's builds (every 45 minutes in its night window) only add rulings: no crawling.
       CRAWL: ${{ (github.event_name == 'workflow_dispatch' && inputs.crawl == '0') && '0' || '1' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.ref_name }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: The shared kit (Orbit-Core/kit), for the packed reads
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: JayPengX/Orbit-Core
           path: .shared
@@ -109,7 +109,7 @@ jobs:
       # (scripts/lib.mjs PREV_DIR), the live site only for what is missing.
       - name: The last build's data
         id: last
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: public/data
           key: law-data-none
@@ -119,7 +119,7 @@ jobs:
           if [ -d public/data ]; then mv public/data .prev-data && du -sh .prev-data; else echo "No kept data: the builders read the live site."; fi
           echo "PREV_DIR=$PWD/.prev-data/" >> "$GITHUB_ENV"
       # The ministry's last good files, used when it fails on a given day.
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .moj-cache
           key: moj-${{ github.run_id }}
@@ -163,7 +163,7 @@ jobs:
           # (金門's sites leave their certificate's issuer out, and the door can't reach them: read from here.)
           NODE_EXTRA_CA_CERTS: scripts/twca-ssl.pem
       # Councillors' photos, mirrored small: kept between builds (only newcomers are fetched).
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .council-photos
           key: council-photos-${{ github.run_id }}
@@ -188,7 +188,7 @@ jobs:
       # Cities' 自治條例, 自治規則 and 行政規則 (臺北市, 新北市, 高雄市, 臺中市, 新竹市, 金門縣),
       # whole text, linked to the laws they rest on. Same budget, same carrying over.
       # A build whose cities' data was lost is built on from an earlier run's copy, by hand.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         if: inputs.local_from_run != ''
         with:
           name: local-data
@@ -204,7 +204,7 @@ jobs:
           LAW_BUILD_KEY: ${{ secrets.LAW_BUILD_KEY }}
       # Court rulings: made from the rulings store that rulings.yml fills each
       # night (司法院 opens only 00:00-06:00 Taiwan time), restored from the cache.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .rulings-store
           key: rulings-latest
@@ -213,7 +213,7 @@ jobs:
         run: node --max-old-space-size=6144 scripts/build-rulings.mjs
       # 憲法法庭: every 釋字 and 憲判字 from the court's own site (open all day).
       # Each ruling read once and kept in the cache; this year's read again.
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .cons-cache
           key: cons-${{ github.run_id }}
@@ -240,47 +240,47 @@ jobs:
           done
       # 代表會 recordings heard by speech recognition (town-hear.yml, eight runners, each its own copy: all eight
       # gathered into one folder): each 總質詢's turns set on its recording, every other recording made a paper.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .town-heard
           key: town-heard-none
           restore-keys: town-heard-
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .town-heard
           key: town-heard-s0-none
           restore-keys: town-heard-s0-
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .town-heard
           key: town-heard-s1-none
           restore-keys: town-heard-s1-
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .town-heard
           key: town-heard-s2-none
           restore-keys: town-heard-s2-
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .town-heard
           key: town-heard-s3-none
           restore-keys: town-heard-s3-
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .town-heard
           key: town-heard-s4-none
           restore-keys: town-heard-s4-
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .town-heard
           key: town-heard-s5-none
           restore-keys: town-heard-s5-
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .town-heard
           key: town-heard-s6-none
           restore-keys: town-heard-s6-
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .town-heard
           key: town-heard-s7-none
@@ -293,7 +293,7 @@ jobs:
         run: node scripts/build-status.mjs
         continue-on-error: true
       # The cities' rules this run built, kept two weeks (local_from_run).
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: local-data
           path: public/data/local
@@ -302,7 +302,7 @@ jobs:
       # Kept for pages.yml (and the next build). Only the three newest copies stay: the cache's
       # 10 GB also holds the rulings store and the builders' own caches.
       - name: Keep the data
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: public/data
           key: law-data-${{ github.run_id }}

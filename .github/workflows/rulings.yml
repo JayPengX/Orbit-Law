@@ -53,8 +53,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       # The law names to read citations by: the live site's index, else built.
@@ -64,7 +64,7 @@ jobs:
           curl -sfL -o public/data/index.json https://orbit.jaypengx.com/law/data/index.json && curl -sfL -o public/data/orders.json https://orbit.jaypengx.com/law/data/orders.json || node scripts/build-data.mjs
       - name: An unpacker for the monthly archives (RAR)
         run: command -v unrar || sudo apt-get install -y unrar || sudo apt-get install -y libarchive-tools || true
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .rulings-store
           key: rulings-latest
@@ -80,7 +80,7 @@ jobs:
           JDOC_PASS: ${{ secrets.JDOC_PASS }}
           # (Read from Taiwan through the proxy's /law-judicial: 司法院 turns GitHub's runners away.)
           LAW_BUILD_KEY: ${{ secrets.LAW_BUILD_KEY }}
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         if: always() && hashFiles('.rulings-store/done.json') != ''
         with:
           path: .rulings-store

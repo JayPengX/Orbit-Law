@@ -29,3 +29,4 @@ To remove a feature on purpose, delete its line here in the same commit and say 
 - A video at a sheet's top stays in view under its head while the rest scrolls — `public/app.mjs`: `pinVideo`
 - An iPhone's own player still without a picture 10 s after play, or stuck after it, hands the recording to hls.js (ManagedMediaSource) where it was; a turn's start sought once a load — `public/lib/player.mjs`: `NATIVE_FIRST_MS`
 - A 質詢 clip's transcript from the 立法院公報's own record once it's out (its section for the legislator, near the clip's time) in place of the AI's, no switch, each turn timed from the AI's lines (a tap plays from it, the turn playing marked) — `public/lib/ly.mjs`: `gazetteTurns`, `alignTurns`; `public/app.mjs`: `gazetteFor`, `showGazette`
+- 問法律 附上文件: a paper's photos or PDF read into its words by the cheap model, kept with the chat and sent with each question — `public/app.mjs`, `public/lib/chat.mjs`: `attachDoc`, `paperFiles`, `doc: {`

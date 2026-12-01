@@ -8,7 +8,8 @@
 import { ASK_URL } from './ask.mjs';
 
 export const CHAT_URL = ASK_URL.replace(/law-ask$/, 'law-chat');
-export const MAX_CHAT_Q = 500;
+// (As long as the proxy takes, law-chat.js CHAT_LIMITS.maxQ: 500 cut a story off, Jay 12-01.)
+export const MAX_CHAT_Q = 2000;
 export const MAX_TURNS = 16;
 
 const CITE = /^[A-Z]\d{7}:\d{1,4}(-\d{1,3})?$/;
@@ -84,7 +85,7 @@ export function answerText(r) {
 export const answerCites = r => [...list(r?.points, 6), ...list(r?.consequences, 6)].flatMap(p => list(p?.cites, 12));
 
 // The turns sent back with a follow-up: the last MAX_TURNS, text cut short.
-export const historyOf = turns => turns.slice(-MAX_TURNS).map(t => ({ role: t.role, text: String(t.text).slice(0, 1500), ...(t.cites?.length ? { cites: [...new Set(t.cites.filter(c => CITE.test(c)))].slice(0, 12) } : {}) }));
+export const historyOf = turns => turns.slice(-MAX_TURNS).map(t => ({ role: t.role, text: String(t.text).slice(0, 2000), ...(t.cites?.length ? { cites: [...new Set(t.cites.filter(c => CITE.test(c)))].slice(0, 12) } : {}) }));
 
 // What the reader follows and marked (store.mjs's mine), as the proxy reads it:
 // used only when a question asks about their own (我追蹤的…).

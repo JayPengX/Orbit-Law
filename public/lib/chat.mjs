@@ -99,13 +99,13 @@ export const mineOf = m => ({
 // Streamed: the proxy sends a line as each step starts ({ stage: 'find' |
 // 'found' | 'write' }), heard by onStage, then the answer's line with its
 // status. A plain JSON answer (an error, an older proxy) reads the same.
-export async function chatLaw({ q, history = [], pin = [], mine = null, lang = 'zh', city = [] }, { fetcher = globalThis.fetch, headers = {}, onStage = () => {} } = {}) {
+export async function chatLaw({ q, history = [], pin = [], mine = null, lang = 'zh', city = [], doc = null }, { fetcher = globalThis.fetch, headers = {}, onStage = () => {} } = {}) {
   // (測試工具 aiFail: the route's error, nothing sent; testing.mjs.)
   const fail = globalThis.ORBIT_TEST?.flags?.aiFail;
   if (fail) return { error: fail, left: 0 };
   let r;
   try {
-    r = await fetcher(CHAT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain', ...headers }, body: JSON.stringify({ q: String(q).trim().slice(0, MAX_CHAT_Q), history: historyOf(history), pin: pin.slice(0, 2), ...(mine ? { mine } : {}), ...(city.length ? { city: city.slice(0, 3) } : {}), lang, stream: true }) });
+    r = await fetcher(CHAT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain', ...headers }, body: JSON.stringify({ q: String(q).trim().slice(0, MAX_CHAT_Q), history: historyOf(history), pin: pin.slice(0, 2), ...(mine ? { mine } : {}), ...(city.length ? { city: city.slice(0, 3) } : {}), ...(doc?.text ? { doc: { title: String(doc.title || '').slice(0, 60), text: String(doc.text).slice(0, 6000) } } : {}), lang, stream: true }) });
   } catch {
     // (No connection only when the phone says so: a slow or failed answer from the server isn't the person's internet.)
     return { error: globalThis.navigator?.onLine === false ? 'offline' : 'failed' };

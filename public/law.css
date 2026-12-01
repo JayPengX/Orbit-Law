@@ -1687,9 +1687,8 @@ a.q-more.lw-out {
 .lw-pin {
   grid-column: 1 / -1;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
   padding: 2px 0 0;
   color: var(--q-indigo);
   font: 600 13px/18px var(--q-font);
@@ -1703,7 +1702,16 @@ a.q-more.lw-out {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.lw-pin-x {
+/* Each thing brought along a line: its words, its × (the articles; the reader's paper). */
+.lw-pin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.lw-pin-x,
+.lw-doc-x {
   flex: none;
   width: 24px;
   height: 24px;
@@ -1730,6 +1738,27 @@ a.q-more.lw-out {
 }
 .lw-ask-q::placeholder {
   color: var(--q-label-3);
+}
+/* 附上文件: the composer's left button, the send button's size, quiet. */
+.lw-composer.has-attach {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding-left: 6px;
+}
+.lw-attach {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--q-fill-3);
+  color: var(--q-label-2);
+  cursor: pointer;
+}
+.lw-attach svg {
+  width: 20px;
+  height: 20px;
 }
 .lw-send {
   display: grid;
@@ -5502,3 +5531,7 @@ button.lw-track-head { width: 100%; box-sizing: border-box; margin: 0; border: 0
 .lw-said-gz .lw-prose p { margin: 0; }
 .lw-gz-call[data-at], .lw-said-gz .lw-turn[data-at] { cursor: pointer; }
 .lw-gz-call.lw-now { margin-inline: -8px; padding: 4px 8px; border-radius: 8px; background: color-mix(in srgb, var(--q-accent) 12%, transparent); }
+/* (The composer's left edge is the attach button's: the lines above it in from it.) */
+.lw-composer.has-attach .lw-pin {
+  padding-left: 10px;
+}

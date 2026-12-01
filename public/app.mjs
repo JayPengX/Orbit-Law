@@ -2190,14 +2190,14 @@ let chats = loadChats();
 const keepChat = () => (chats = saveChats(putChat(chats, chat)));
 function newChat() {
   if (chat.busy) return;
-  Object.assign(chat, { id: newChatId(), turns: [], pin: null });
+  Object.assign(chat, { id: newChatId(), turns: [], pin: null, doc: null });
   drawPin();
   drawChat();
 }
 function openChat(id) {
   const c = chats.find(x => x.id === id);
   if (!c || chat.busy) return;
-  Object.assign(chat, { id: c.id, turns: c.turns.map(t => ({ ...t })), pin: c.pin });
+  Object.assign(chat, { id: c.id, turns: c.turns.map(t => ({ ...t })), pin: c.pin, doc: null });
   drawPin();
   drawChat();
   requestAnimationFrame(() => [...document.querySelectorAll('#chat .lw-msg.me')].pop()?.scrollIntoView({ block: 'start' }));
@@ -2332,7 +2332,7 @@ function drawAsk() {
     const input = h('textarea', { class: 'lw-ask-q', rows: '1', maxlength: String(MAX_CHAT_Q), enterkeyhint: 'send', placeholder: W('用白話問法律問題…', 'Ask a legal question…') });
     input.addEventListener('input', () => ((input.style.height = 'auto'), (input.style.height = `${Math.min(120, input.scrollHeight)}px`)));
     // (data-ai-tap: shown locked with no Orbit AI on the account; a tap says why, kit orbit.mjs aiLock.)
-    const form = h('form', { class: 'lw-composer', 'data-ai-tap': '' }, [h('div', { class: 'lw-pin', hidden: true }), input, h('button', { class: 'lw-send', type: 'submit', 'aria-label': W('送出', 'Send'), html: ICON_SEND })]);
+    const form = h('form', { class: 'lw-composer has-attach', 'data-ai-tap': '' }, [h('div', { class: 'lw-pin', hidden: true }), h('button', { class: 'lw-attach', type: 'button', 'aria-label': W('附上文件', 'Attach a paper'), html: ICON_CONTRACT, onclick: () => attachDoc() }), input, h('button', { class: 'lw-send', type: 'submit', 'aria-label': W('送出', 'Send'), html: ICON_SEND })]);
     form.addEventListener('submit', e => {
       e.preventDefault();
       const v = input.value.trim();
@@ -2354,6 +2354,7 @@ function drawAsk() {
       const again = e.target.closest('[data-chat]');
       if (again) openChat(again.dataset.chat);
       if (e.target.closest('.lw-pin-x')) ((chat.pin = null), drawPin());
+      if (e.target.closest('.lw-doc-x')) ((chat.doc = null), drawPin());
       if (e.target.closest('.lw-new')) newChat();
       if (e.target.closest('.lw-city')) citySheet();
       const v = e.target.closest('[data-vote-id]');
@@ -2376,8 +2377,12 @@ function drawAsk() {
 function drawPin() {
   const el = document.querySelector('.lw-pin');
   if (!el) return;
-  el.hidden = !chat.pin;
-  if (chat.pin) el.innerHTML = `<span>${W('帶著', 'With')} ${esc(shortName(chat.pin.n))} ${esc(chat.pin.arts.map(k => artLabel(k, en)).join('、'))}</span><button type="button" class="lw-pin-x" aria-label="${W('移除', 'Remove')}">×</button>`;
+  // (The articles brought along, and the reader's paper: each a line of its own, each with its ×.)
+  el.hidden = !chat.pin && !chat.doc && !chat.reading;
+  el.innerHTML = [
+    chat.pin ? `<div class="lw-pin-row"><span>${W('帶著', 'With')} ${esc(shortName(chat.pin.n))} ${esc(chat.pin.arts.map(k => artLabel(k, en)).join('、'))}</span><button type="button" class="lw-pin-x" aria-label="${W('移除', 'Remove')}">×</button></div>` : '',
+    chat.reading ? `<div class="lw-pin-row"><span>${W('讀文件中…', 'Reading the paper…')}</span></div>` : chat.doc ? `<div class="lw-pin-row"><span>${W('附上', 'With')} ${esc(chat.doc.title)}</span><button type="button" class="lw-doc-x" aria-label="${W('移除', 'Remove')}">×</button></div>` : ''
+  ].join('');
 }
 
 function drawChat() {
@@ -2405,6 +2410,47 @@ function drawChat() {
 // (code), then each clause read against the law (AI, a tap): what breaks it,
 // what's unfair, what to watch, each with the articles it rests on, opened in
 // the app. Nothing is kept: the pictures go to the proxy for this read only.
+// A paper's pages as the proxy takes them (拍合約 and 附上文件 alike): one PDF, or photos made smaller
+// till they fit; { sent } or { error } said to the reader.
+async function paperFiles(ai, files) {
+  const pdf = files.find(f => f.type === 'application/pdf');
+  let sent = [];
+  if (pdf) {
+    if (pdf.size > (CONTRACT_MAX.pdf * 3) / 4) return { error: W('PDF 太大了（最多約 4 MB），改拍照試試。', 'That PDF is too big (about 4 MB at most); try photos.') };
+    sent = [{ mime_type: 'application/pdf', data: await fileBase64(pdf) }];
+  } else {
+    for (const f of files) {
+      const pic = await ai.aiPicture(f, { side: 2000, quality: 0.8 });
+      if (pic) sent.push(pic);
+    }
+    // (Over the size the proxy takes: smaller, once.)
+    if (sent.reduce((n, x) => n + x.data.length, 0) > CONTRACT_MAX.bytes) sent = (await Promise.all(files.map(f => ai.aiPicture(f, { side: 1400, quality: 0.7 })))).filter(Boolean);
+  }
+  return sent.length ? { sent } : { error: W('這張照片打不開，換一張試試。', 'That picture couldn’t be opened. Try another.') };
+}
+// 附上文件 (問法律's composer): a paper's photos or PDF read into its words (law-doc-read, the cheap
+// model), kept with this chat and sent with each question about it; never saved.
+async function attachDoc() {
+  if (chat.busy || chat.reading) return;
+  const ai = await import('#kit/ai.mjs').catch(() => null);
+  if (!ai?.aiCall) return toast(W('這個功能需要更新 App，關掉重開一次。', 'Close and reopen the app to update it.'));
+  const got = await ai.pickPicture?.({ camera: false, multiple: true, accept: 'image/*,application/pdf' });
+  const files = (Array.isArray(got) ? got : got ? [got] : []).slice(0, CONTRACT_MAX.files);
+  if (!files.length) return;
+  chat.reading = true;
+  drawPin();
+  try {
+    const { sent, error } = await paperFiles(ai, files);
+    if (error) return toast(error);
+    const r = await ai.aiCall('law-doc-read', { files: sent, lang: en ? 'en' : 'zh' }, { timeout: 75_000 });
+    if (r?.error || !r?.out) return toast(ai.aiSays(r?.error, r?.left));
+    if (r.out.kind === 'none' || !r.out.text) return toast(W('看不出這是什麼文件，換一張清楚、整頁的照片再試。', 'That doesn’t read as a paper. Try a clear photo of the whole page.'));
+    chat.doc = { title: r.out.title || W('你的文件', 'Your paper'), text: r.out.text };
+  } finally {
+    chat.reading = false;
+    drawPin();
+  }
+}
 let contractOpen = false;
 async function contractSheet() {
   if (contractOpen) return;
@@ -2440,20 +2486,8 @@ async function contractSheet() {
     const files = (Array.isArray(got) ? got : got ? [got] : []).slice(0, CONTRACT_MAX.files);
     if (!files.length) return;
     body.replaceChildren(thinking(W('讀合約中…', 'Reading the contract…'), 4));
-    const pdf = files.find(f => f.type === 'application/pdf');
-    let sent = [];
-    if (pdf) {
-      if (pdf.size > (CONTRACT_MAX.pdf * 3) / 4) return fail(W('PDF 太大了（最多約 4 MB），改拍照試試。', 'That PDF is too big (about 4 MB at most); try photos.'));
-      sent = [{ mime_type: 'application/pdf', data: await fileBase64(pdf) }];
-    } else {
-      for (const f of files) {
-        const pic = await ai.aiPicture(f, { side: 2000, quality: 0.8 });
-        if (pic) sent.push(pic);
-      }
-      // (Over the size the proxy takes: smaller, once.)
-      if (sent.reduce((n, x) => n + x.data.length, 0) > CONTRACT_MAX.bytes) sent = (await Promise.all(files.map(f => ai.aiPicture(f, { side: 1400, quality: 0.7 })))).filter(Boolean);
-    }
-    if (!sent.length) return fail(W('這張照片打不開，換一張試試。', 'That picture couldn’t be opened. Try another.'));
+    const { sent, error } = await paperFiles(ai, files);
+    if (error) return fail(error);
     const r = await ai.aiCall('law-contract-read', { files: sent, lang }, { timeout: 75_000 });
     if (r?.error || !r?.out) return fail(ai.aiSays(r?.error, r?.left));
     if (r.out.kind === 'none' || !r.out.clauses?.length) return fail(W('看不出這是一份合約。換一張清楚、整頁的照片再試。', 'That doesn’t read as a contract. Try a clear photo of the whole page.'));
@@ -2632,7 +2666,7 @@ async function ask(text) {
     const el = [...document.querySelectorAll('#chat .lw-stage')].pop();
     if (el) el.textContent = stageText(wait.draft ? { stage: 'draft' } : o, en);
   };
-  const r = await chatLaw({ q: text, history, pin, mine: mineOf(state.mine), lang: en ? 'en' : 'zh', city: myCities() }, { fetcher: ai, onStage });
+  const r = await chatLaw({ q: text, history, pin, mine: mineOf(state.mine), lang: en ? 'en' : 'zh', city: myCities(), doc: chat.doc }, { fetcher: ai, onStage });
   chat.turns[chat.turns.length - 1] = r.error ? { role: 'model', error: r.error } : { role: 'model', r };
   if (!r.error) asked();
   chat.busy = false;

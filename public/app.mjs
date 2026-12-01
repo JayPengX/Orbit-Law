@@ -5761,7 +5761,12 @@ function townDay(own, s, d, { papers = {}, party = new Map(), focus = null, rec:
 }
 
 // A recording on Google Drive, through the proxy's /law-audio: Drive calls an .m4a MP3, which Safari won't play.
-const driveAudio = id => `${kit.API}/law-audio?drive=${encodeURIComponent(id)}`;
+// (With this Pass's session, kept up to 6 hours: the proxy plays Drive's files only for Orbit Law, never as
+// anyone's free audio host under Orbit's name; the security audit, 2026-12-01. Refused, Drive's own address next.)
+const driveAudio = id => {
+  const t = q.readToken?.() || '';
+  return `${kit.API}/law-audio?drive=${encodeURIComponent(id)}${t ? `&qt=${encodeURIComponent(t)}` : ''}`;
+};
 
 // A recording's part: 第 2 段, or the name the site gave it.
 const partOf = d => (!d.n ? '' : /^\d+$/.test(d.n) ? W(`第 ${d.n} 段`, `part ${d.n}`) : d.n);

@@ -86,12 +86,12 @@ test('a part filled later keeps its last drawing in place while it is read again
 
 test('法規 tapped again from another tab: the law being read stays where you were', () => {
   const b = body('openLaw');
-  assert.match(b, /else if \(fresh\) scrollTo\(\{ top: 0 \}\)/);
+  assert.match(b, /else if \(fresh && !over\) scrollTo\(\{ top: 0 \}\)/);
   assert.doesNotMatch(b, /\n  else scrollTo\(\{ top: 0 \}\);/);
 });
 
 test('立法\'s pages tapped outside 立法 (a bill, a 立委 in 我的) open over that screen alike', () => {
-  assert.match(src, /state\.tab !== 'bills' && \(m = [^\n]*\^#\(item\|who\|budget\|notice\|meet\)=/);
+  assert.match(src, /opensOver\(\{ kind: 'bill', tab: state\.tab, inSheet \}\) && \(m = [^\n]*\^#\(item\|who\|budget\|notice\|meet\)=/);
   const over = body('overHere');
   for (const open of ['openItem', 'openPerson', 'openNotice', 'openBudget', 'openMeet']) assert.match(over, new RegExp(open));
 });

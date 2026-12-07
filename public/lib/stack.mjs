@@ -1,34 +1,39 @@
-// The peek sheets' trail: each link opened from a sheet replaces it and
-// goes on the trail; back reopens the one before. Only the sheet on screen
-// closing (not one a newer sheet replaced, whose close event lands late)
-// ends the trail.
-export function linkTrail() {
-  const items = [];
-  let current = null;
+// Where a tap opens what it names (Jay 2026-12-07, one way across the apps:
+// Orbit-Core docs/DESIGN.md §12). A thing opens over where you are, and ✕
+// is back there; only 法規's and 立法's own lists open their pages in place.
+// kind 'law': a law (#law=…); anything else: one of 立法's pages (a bill, a
+// 立委, a meeting, a budget, a 預告). inSheet: tapped in an open sheet.
+export function opensOver({ kind, tab, inSheet }) {
+  if (inSheet) return true;
+  if (kind === 'law') return tab === 'ask';
+  return tab !== 'bills';
+}
+
+// The laws read over where you are (問法律, a sheet): each a sheet over the
+// one before, holding what the reader showed before it opened, given back
+// when it closes. Closing one takes the ones over it with it.
+export function overReads() {
+  const list = [];
   return {
     get length() {
-      return items.length;
+      return list.length;
     },
-    get current() {
-      return current;
+    // The first one opened (closing it gives back what was there before any).
+    get bottom() {
+      return list[0] || null;
     },
-    // A sheet now on screen for `entry` (a back step's entry is already on).
-    show(sheet, entry, { back = false } = {}) {
-      if (!back) items.push(entry);
-      const old = current;
-      current = sheet;
-      return old;
+    open(entry) {
+      list.push(entry);
+      return entry;
     },
-    closed(sheet) {
-      if (sheet !== current) return;
-      current = null;
-      items.length = 0;
+    // The entries gone with `entry` (itself first), or [] once it's gone.
+    closed(entry) {
+      const i = list.indexOf(entry);
+      return i < 0 ? [] : list.splice(i);
     },
-    // The entry to go back to (null at the start).
-    back() {
-      if (items.length < 2) return null;
-      items.pop();
-      return items[items.length - 1];
+    // The entry whose reader is `host` (its ✕ closes that one).
+    of(host) {
+      return list.find(e => e.host === host) || null;
     }
   };
 }

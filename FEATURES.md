@@ -9,6 +9,8 @@ To remove a feature on purpose, delete its line here in the same commit and say 
 - 附上文件 in 問法律: up to 3 papers, each a file chip (reading, its words, or unread), sent before they're read (the question waits) — `public/app.mjs`, `public/lib/chat.mjs`: `const fileChip`, `export function docsPayload`, `stage: 'docs'`
 - 分享對話 (a kept chat as text, through the phone's share sheet) — `public/app.mjs`, `public/lib/chats.mjs`: `function shareChat`, `export function chatText`
 - An article opened in a sheet shows its 章 and 節 — `public/lib/view.mjs`: `export function headingsOver`
+- A law from 問法律 or a sheet read in a sheet over it, not 最近看過 — `public/app.mjs`: `function readOver`, `if (!over) addRecent`
+- A sheet's link opens over it; ✕ back on it — `public/lib/stack.mjs`: `export function opensOver`
 - A ruling's own AI, 白話解釋 of articles, bills and diffs — `public/app.mjs`, `public/lib/ask.mjs`: `askRuling`, `rulingAiBtn`, `白話解釋`, `askBill`, `askDiff`
 - One search across laws, rules, rulings, bills and legislators — `public/app.mjs`: `findAll`
 - 繼續閱讀 on 首頁 — `public/app.mjs`: `resumeRows`, `繼續閱讀`

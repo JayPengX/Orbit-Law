@@ -722,6 +722,18 @@ html.q-kb #panel-ask::after {
 .lw-bar .lw-title h2 {
   transition: opacity 0.2s;
 }
+/* A law read over where you are (問法律, a sheet): the reader in a full sheet,
+   its own bar the sheet's head (✕ where ‹ is in 法規), the sheet's colour. */
+.lw-read-sheet > .q-sheet-head {
+  display: none;
+}
+.lw-read-sheet .lw-bar {
+  background: var(--q-sheet);
+}
+.lw-shut {
+  font-size: 15px;
+  font-weight: 600;
+}
 /* (The bar's name waits while the law card's own is on screen.) */
 .lw-bar.quiet .lw-title h2 {
   opacity: 0;

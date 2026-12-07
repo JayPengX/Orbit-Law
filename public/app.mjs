@@ -34,7 +34,7 @@ import { searchText } from './lib/fulltext.mjs';
 import { COURTS, courtOf, rulingUrl, caseKind, caseNo, caseQuery, caseMatch, lowCode, lowCourtName, lowLevel } from './lib/rulings.mjs';
 import { isCons, consLabel, consOrder, consOfJid, citedBy, interpPage, JUDGMENTS_PAGE, holdingVerdict } from './lib/cons.mjs';
 import { noticeUrl, isOpen } from './lib/notices.mjs';
-import { linkTrail } from './lib/stack.mjs';
+import { opensOver, overReads } from './lib/stack.mjs';
 import { TOPICS, topicOf, partyOf } from './lib/topics.mjs';
 import { personVotes, alignment, pctText, INDEPENDENT, gazetteUrl, ivodUrl, personFeed, feedNew, voteWhat, budgetKey, clipTurns, speakerName, roleWords, gazetteTurns, alignTurns } from './lib/ly.mjs';
 import { money, change, budgetSteps, budgetDue, daysBetween, roadSteps, stuckMonths } from './lib/budget.mjs';
@@ -298,7 +298,10 @@ kitUI.edgeBack?.({ target: () => (backOf()?.offsetParent ? document.getElementBy
 async function route() {
   const p = new URLSearchParams(location.hash.slice(1));
   document.documentElement.toggleAttribute('data-lw-law', p.has('law'));
-  document.querySelector('dialog[open]')?.close();
+  // A page of its own: every sheet put away (a law read over one gives 法規's reader back
+  // first, at once: its close event lands after this page is drawn).
+  if (reads.bottom) readClosed(reads.bottom);
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
   const tab = p.get('tab');
   if (p.get('law')) {
     showTab('laws');
@@ -928,11 +931,48 @@ function jump(q) {
   if (first) go(`law=${first[0]}`);
 }
 
+// ---- A law read over where you are ------------------------------------------------------
+// Jay 2026-12-07: a law opened from 問法律 or a sheet doesn't take you to 法規. The reader
+// itself opens in a sheet over where you are and works as it does in 法規 (its card, 目錄,
+// 找條文, each article's menu, rulings, 子法); ✕ is back there. Only a law read in 法規 is
+// 最近看過 and 繼續閱讀. While it's open its sheet holds #panel-laws; 法規's own reader
+// waits under it as it was, and is given back as the sheet closes.
+const LAW_STATE = ['law', 'lawRulings', 'lawCons', 'lawCore', 'consRows', 'deleg', 'agency', 'localUnder', 'showEn'];
+const reads = overReads();
+const lawPanel = () => $('panel-laws');
+function readOver(p, a = '') {
+  const under = lawPanel();
+  const host = h('div', { class: 'lw-over-read' });
+  const entry = reads.open({ host, under, kept: Object.fromEntries(LAW_STATE.map(k => [k, state[k]])), boxHidden: box.hidden, s: null });
+  under.removeAttribute('id');
+  host.id = 'panel-laws';
+  entry.s = sheet({ cls: 'lw-read-sheet q-full q-sheet-wide', detent: 'large', label: nameOf(p), closeLabel: W('關閉', 'Close'), body: host, onClose: () => readClosed(entry) });
+  openLaw(p, a);
+}
+function readClosed(entry) {
+  const gone = reads.closed(entry);
+  if (!gone.length) return;
+  for (const e of gone) e.host.removeAttribute('id');
+  for (const e of gone.slice(1)) e.s.close();
+  entry.under.id = 'panel-laws';
+  Object.assign(state, entry.kept);
+  box.hidden = entry.boxHidden;
+  watchTitle(entry.under);
+}
+// A law a tap's code opens (a 子法 picked, 依據, 相關法規): over where you are from a
+// sheet or 問法律, else as 法規's page.
+function readLaw(p, a = '') {
+  if (opensOver({ kind: 'law', tab: state.tab, inSheet: Boolean(document.querySelector('dialog[open]:not(.q-leaving)')) })) return readOver(p, a);
+  go(`law=${p}${a ? `&a=${a}` : ''}`);
+}
+
 // ---- The reader --------------------------------------------------------------------------
 
 let lawRun = 0;
 async function openLaw(p, at, find = '') {
   const panel = $('panel-laws');
+  // (Read over where you are: not 最近看過, not 繼續閱讀.)
+  const over = Boolean(panel.closest('dialog'));
   // (The law already open, as 法規's tab tapped again from another tab: where you were reading.)
   const fresh = state.law?.p !== p || !panel.querySelector('.lw-law');
   if (fresh) {
@@ -974,8 +1014,8 @@ async function openLaw(p, at, find = '') {
       return;
     }
     const [, lawRulings, cons, deleg, agency, localUnder] = await Promise.all([itemsP, rulingsP, consP, delegP, agencyP, localP]);
-    // Another law tapped while this one loaded: that one draws.
-    if (run !== lawRun) return;
+    // Another law tapped while this one loaded: that one draws (or its sheet closed).
+    if (run !== lawRun || panel !== lawPanel()) return;
     state.lawRulings = lawRulings || {};
     state.lawCons = cons.cons;
     state.lawCore = cons.core;
@@ -985,13 +1025,13 @@ async function openLaw(p, at, find = '') {
     state.localUnder = localUnder || [];
     state.law = law;
     state.showEn = en && Boolean(state.byCode.get(p)?.[6]);
-    addRecent(state.mine, p);
+    if (!over) addRecent(state.mine, p);
     markSeen(state.mine, 'laws', p);
     save();
     await drawLaw();
   }
   if (find) {
-    const f = document.querySelector('.lw-find');
+    const f = panel.querySelector('.lw-find');
     if (f) {
       f.hidden = false;
       f.querySelector('input').value = find;
@@ -999,7 +1039,7 @@ async function openLaw(p, at, find = '') {
     }
   }
   if (at) requestAnimationFrame(() => focusArticle(at));
-  else if (fresh) scrollTo({ top: 0 });
+  else if (fresh && !over) scrollTo({ top: 0 });
 }
 
 // A regulation's 本法: the law it carries out.
@@ -1008,6 +1048,7 @@ const selfOf = law => (state.byCode.get(law.p)?.[2] === '命令' ? parentLaw(sta
 async function drawLaw() {
   const law = state.law;
   const panel = $('panel-laws');
+  const over = Boolean(panel.closest('dialog'));
   const row = state.byCode.get(law.p) || [law.p, law.n, law.l || '', '', law.m, law.ab, 0, 0];
   let shown = law;
   if (state.showEn) {
@@ -1023,7 +1064,7 @@ async function drawLaw() {
   const followed = Boolean(state.mine.laws[law.p]);
   const name = (state.showEn && row[6] && (law.e || row[6])) || law.n;
   const head = h('div', { class: 'lw-bar' }, [
-    h('button', { class: 'lw-back', type: 'button', 'aria-label': W('返回', 'Back'), html: ICON.back, onclick: goBack }),
+    over ? h('button', { class: 'lw-back lw-shut', type: 'button', 'aria-label': W('關閉', 'Close'), text: '✕', onclick: () => reads.of(panel)?.s.close() }) : h('button', { class: 'lw-back', type: 'button', 'aria-label': W('返回', 'Back'), html: ICON.back, onclick: goBack }),
     h('div', { class: 'lw-title' }, [h('h2', { text: state.showEn ? name : shortName(name) })]),
     h('div', { class: 'lw-tools' }, [
       h('button', { type: 'button', class: 'lw-tool', 'aria-label': W('找條文', 'Find'), html: ICON.find, onclick: () => toggleFind() }),
@@ -1058,7 +1099,7 @@ async function drawLaw() {
   const doors = (rule ? [nArts ? tocDoor(law, toc, nArts) : null, ruleBasisDoor(law), ruleKinDoor(law)] : [tocDoor(law, toc, nArts), basisDoor(law), regsDoor(law), rulingDoor(law)]).filter(Boolean);
   // The card: kind and topic, the name, its facts; what's moving; the doors.
   const title = h('strong', { class: `lw-over-title lw-big-name${nameSize(name)}`, text: name });
-  const over = h('section', { class: 'lw-over-card', style: `--t:${TOPICS[topic].color}` }, [
+  const card = h('section', { class: 'lw-over-card', style: `--t:${TOPICS[topic].color}` }, [
     h('div', { class: 'lw-over-top', html: `${topicTile(topic)}<span>${esc(`${kind} · ${rule ? (en ? cityEn(law.c) || law.c : law.c) : topicName(topic, en)}`)}</span>${law.ab ? countTag(W('已廢止', 'Repealed'), 'red') : ''}` }),
     title,
     h('p', { class: 'lw-over-facts', text: facts }),
@@ -1087,18 +1128,26 @@ async function drawLaw() {
   }
   // Beside the text on a computer: the card and the law's 目錄, kept in view
   // (a phone opens the 目錄 from its door). The text stays a reading width.
-  const side = h('aside', { class: 'lw-law-side' }, [over, sideContents(law)].filter(Boolean));
+  const side = h('aside', { class: 'lw-law-side' }, [card, sideContents(law, panel)].filter(Boolean));
   panel.replaceChildren(head, find, h('div', { class: 'lw-law-page' }, [side, h('div', { class: 'lw-law-main' }, [fw, only, body, rule ? ruleFoot(law) : null].filter(Boolean))]));
-  box.hidden = true;
-  // The bar's name only once the card's has scrolled away (as iOS's large titles).
-  titleWatch?.disconnect();
-  head.classList.add('quiet');
-  titleWatch = new IntersectionObserver(([e]) => head.classList.toggle('quiet', e.isIntersecting), { rootMargin: `-${head.offsetHeight || 52}px 0px 0px 0px` });
-  titleWatch.observe(title);
-  trackReading(law, body);
+  if (!over) box.hidden = true;
+  watchTitle(panel);
+  if (!over) trackReading(law, body);
 }
 
 let titleWatch = null;
+// The bar's name only once the card's has scrolled away (as iOS's large titles), in the
+// page or in the sheet it's read in.
+function watchTitle(panel) {
+  titleWatch?.disconnect();
+  titleWatch = null;
+  const head = panel.querySelector(':scope > .lw-bar');
+  const title = panel.querySelector('.lw-over-title');
+  if (!head || !title) return;
+  head.classList.add('quiet');
+  titleWatch = new IntersectionObserver(([e]) => head.classList.toggle('quiet', e.isIntersecting), { root: panel.closest('dialog'), rootMargin: `-${head.offsetHeight || 52}px 0px 0px 0px` });
+  titleWatch.observe(title);
+}
 // 繼續閱讀: the law noted as read, then the article at the top of the screen
 // as you scroll (where 繼續閱讀 on 首頁 opens it, and how far through).
 let readOff = null;
@@ -1192,7 +1241,7 @@ function regsSheet(law) {
     if (!b) return;
     s.close();
     if (b.dataset.at) focusArticle(b.dataset.at);
-    else go(`law=${b.dataset.p}`);
+    else readLaw(b.dataset.p);
   });
 }
 const artOrder = k => { const [a, b = 0] = k.split('-').map(Number); return a + b / 1000; };
@@ -1202,13 +1251,13 @@ function regSheet(title, rows) {
     const b = e.target.closest('[data-p]');
     if (!b) return;
     s.close();
-    go(`law=${b.dataset.p}${b.dataset.k ? `&a=${b.dataset.k}` : ''}`);
+    readLaw(b.dataset.p, b.dataset.k || '');
   });
 }
 function openRegs(k) {
   const list = state.deleg.to[k] || [];
   const ag = state.agency.to[k] || [];
-  if (list.length === 1 && !ag.length) return go(`law=${list[0][0]}`);
+  if (list.length === 1 && !ag.length) return readLaw(list[0][0]);
   regSheet(W(`${artLabel(k)} 的子法`, `Rules under Art. ${k}`), list.map(([p, name]) => `<button type="button" class="lw-row" data-p="${esc(p)}">${topicTile(rowTopic(state.byCode.get(p) || [p, name, '命令']), 'sm')}<span class="lw-row-text"><span class="lw-row-name">${esc(nameOf(p, name))}</span></span></button>`).join('') + ag.map(r => agencyRow(r, '')).join(''));
 }
 // A ministry's 行政規則 (not in 全國法規資料庫): opens on its site.
@@ -1240,7 +1289,7 @@ function ruleBasisDoor(law) {
   if (!laws.length) return null;
   const label = ([p, k]) => `${nameOf(p)}${k ? (en ? ` Art. ${k}` : artLabel(k)) : ''}`;
   return door('indigo wide', MENU_ICON.gov, label(laws[0]), cites.length ? W('依據', 'made under') : W('相關法律', 'laws it names'), () => {
-    if (laws.length === 1) return go(`law=${laws[0][0]}${laws[0][1] ? `&a=${laws[0][1]}` : ''}`);
+    if (laws.length === 1) return readLaw(laws[0][0], laws[0][1] || '');
     regSheet(cites.length ? W('依據', 'Made under') : W('相關法律', 'Laws it names'), laws.map(([p, k]) => `<button type="button" class="lw-row" data-p="${esc(p)}" data-k="${esc(k)}">${topicTile(rowTopic(state.byCode.get(p)), 'sm')}<span class="lw-row-text"><span class="lw-row-name">${esc(label([p, k]))}</span></span></button>`).join(''));
   });
 }
@@ -1265,7 +1314,7 @@ function basisDoor(law) {
   if (!from.length) return null;
   const label = ([p, k]) => `${nameOf(p)}${k ? (en ? ` Art. ${k}` : artLabel(k)) : ''}`;
   return door('indigo wide', MENU_ICON.gov, nameOf(from[0][0]) + (from[0][1] ? (en ? ` Art. ${from[0][1]}` : artLabel(from[0][1])) : ''), W('授權依據', 'made under'), () => {
-    if (from.length === 1) return go(`law=${from[0][0]}${from[0][1] ? `&a=${from[0][1]}` : ''}`);
+    if (from.length === 1) return readLaw(from[0][0], from[0][1] || '');
     regSheet(W('授權依據', 'Made under'), from.map(([p, k]) => `<button type="button" class="lw-row" data-p="${esc(p)}" data-k="${esc(k)}">${topicTile(rowTopic(state.byCode.get(p)), 'sm')}<span class="lw-row-text"><span class="lw-row-name">${esc(label([p, k]))}</span></span></button>`).join(''));
   });
 }
@@ -1291,16 +1340,19 @@ function draftRow(law) {
 }
 
 function scrollToHeading(id) {
-  const el = document.getElementById(id);
+  const panel = lawPanel();
+  const el = panel.querySelector(`#${CSS.escape(id)}`);
   if (!el) return;
-  const y = el.getBoundingClientRect().top + scrollY - (document.querySelector('.lw-bar')?.offsetHeight || 0) - 8;
-  scrollTo({ top: y });
+  const bar = panel.querySelector('.lw-bar')?.offsetHeight || 0;
+  const sheetEl = panel.closest('dialog');
+  if (sheetEl) return sheetEl.scrollBy({ top: el.getBoundingClientRect().top - sheetEl.getBoundingClientRect().top - bar - 8 });
+  scrollTo({ top: el.getBoundingClientRect().top + scrollY - bar - 8 });
 }
 
 // 找條文: only the articles with the words in them (and no headings) while
 // there's something typed; all back when it's cleared.
 function toggleFind() {
-  const f = document.querySelector('.lw-find');
+  const f = lawPanel().querySelector('.lw-find');
   if (!f) return;
   f.hidden = !f.hidden;
   if (f.hidden) filterLaw('');
@@ -1311,7 +1363,7 @@ function filterLaw(v) {
   clearTimeout(findTimer);
   findTimer = setTimeout(() => {
     const q = v.trim();
-    const law = document.querySelector('.lw-law');
+    const law = lawPanel().querySelector('.lw-law');
     if (!law) return;
     let n = 0;
     for (const el of law.children) {
@@ -1322,13 +1374,13 @@ function filterLaw(v) {
         if (hit && q) n++;
       }
     }
-    const count = document.querySelector('.lw-find-n');
+    const count = lawPanel().querySelector('.lw-find-n');
     if (count) count.textContent = q ? W(`${n} 條`, `${n} articles`) : '';
   }, 120);
 }
 
 function focusArticle(k, para = 0) {
-  const el = document.getElementById(`a-${k}`);
+  const el = lawPanel().querySelector(`#${CSS.escape(`a-${k}`)}`);
   if (!el) return toast(W(`這部法規沒有${artOf(k)}`, `No ${artOf(k)} in this law`));
   // Twice: articles off screen are drawn lazily (content-visibility), so the
   // first jump lands on estimated heights; the second on real ones.
@@ -1357,8 +1409,10 @@ function showContents(law) {
 }
 
 // The 目錄 beside the text (a wide screen): chapters, a tap away, the one being read marked.
-function sideContents(law) {
+function sideContents(law, panel) {
   const all = contents(law).filter(c => c.depth <= 1);
+  // (The page's scroll, or the sheet's when it's read over where you are.)
+  const sc = panel.closest('dialog') || window;
   if (all.length < 2) return null;
   const nav = h('nav', { class: 'lw-side-toc', 'aria-label': W('目錄', 'Contents'), html: `<h3>${W('目錄', 'Contents')}</h3>${all.map(c => `<button type="button" class="d${c.depth}" data-id="${c.id}"><span>${esc(c.title)}</span>${c.first ? `<small>${esc(artLabel(c.first, en))}</small>` : ''}</button>`).join('')}` });
   nav.addEventListener('click', e => {
@@ -1369,12 +1423,12 @@ function sideContents(law) {
   let frame = 0;
   const mark = () => {
     frame = 0;
-    if (!nav.isConnected) return removeEventListener('scroll', soon);
+    if (!nav.isConnected) return sc.removeEventListener('scroll', soon);
     if (!nav.offsetParent) return;
-    const y = (document.querySelector('.lw-bar')?.offsetHeight || 0) + 24;
+    const y = (panel.querySelector('.lw-bar')?.getBoundingClientRect().bottom || 0) + 24;
     let on = null;
     for (const b of nav.querySelectorAll('button[data-id]')) {
-      const el = document.getElementById(b.dataset.id);
+      const el = panel.querySelector(`#${CSS.escape(b.dataset.id)}`);
       if (el && el.getBoundingClientRect().top <= y) on = b;
     }
     const was = nav.querySelector('button.on');
@@ -1387,7 +1441,7 @@ function sideContents(law) {
     if (top < side.scrollTop || top + on.offsetHeight > side.scrollTop + side.clientHeight) side.scrollTop = top - side.clientHeight / 2;
   };
   const soon = () => (frame ||= requestAnimationFrame(mark));
-  addEventListener('scroll', soon, { passive: true });
+  sc.addEventListener('scroll', soon, { passive: true });
   setTimeout(soon, 300);
   return nav;
 }
@@ -1398,8 +1452,8 @@ function lawMenuRows(law, row) {
   if (row[6] || state.showEn) rows.push([state.showEn ? '中文條文' : 'English text', () => ((state.showEn = !state.showEn), drawLaw())]);
   if (law.h) rows.push([W('沿革', 'History'), () => historySheet(law)]);
   if (law.eff) rows.push([W('施行日期', 'In force'), () => textSheet(W('施行日期', 'In force'), law.eff, law)]);
-  for (const it of state.itemsByLaw.get(law.p) || []) rows.push([`${W(`立法院第 ${it.term} 屆`, `Legislative Yuan, term ${it.term}`)} · ${stageShort(it, en)}`, () => go(`item=${it.k.replace(':', '-')}`)]);
-  for (const r of relatedLaws(state.rows, row)) rows.push([nameOf(r[0], r[1]), () => go(`law=${r[0]}`), W('相關法規', 'Related law')]);
+  for (const it of state.itemsByLaw.get(law.p) || []) rows.push([`${W(`立法院第 ${it.term} 屆`, `Legislative Yuan, term ${it.term}`)} · ${stageShort(it, en)}`, () => overHere('item', it.k.replace(':', '-'))]);
+  for (const r of relatedLaws(state.rows, row)) rows.push([nameOf(r[0], r[1]), () => readLaw(r[0]), W('相關法規', 'Related law')]);
   return rows;
 }
 function lawMenu(law, row) {
@@ -1486,7 +1540,7 @@ function articleMenu(k) {
   const rows = [
     // (Orbit AI's two: not offered with none on the account, kit aiLock.)
     ...(isRule(law.p) || kit.aiLock?.() === 'level' ? [] : [[W('白話解釋', 'Explain in plain words'), () => explain(law, k), 'spark'], [W('問法律：帶著這一條問', 'Ask about this article'), () => askWith(law, [k]), 'ask']]),
-    [marked ? W('取消書籤', 'Remove bookmark') : W('加入書籤', 'Bookmark'), () => (toggleMark(state.mine, law.p, k), save(), document.getElementById(`a-${k}`)?.classList.toggle('marked', !marked)), 'mark'],
+    [marked ? W('取消書籤', 'Remove bookmark') : W('加入書籤', 'Bookmark'), () => (toggleMark(state.mine, law.p, k), save(), lawPanel().querySelector(`#${CSS.escape(`a-${k}`)}`)?.classList.toggle('marked', !marked)), 'mark'],
     [W('複製條文', 'Copy text'), () => copyArticle(k), 'copy'],
     ...(state.lawRulings[k]?.length || state.lawCons[k]?.length ? [[W(`這一條的判決（${(state.lawRulings[k]?.length || 0) + (state.lawCons[k]?.length || 0)}）`, `Rulings on it (${(state.lawRulings[k]?.length || 0) + (state.lawCons[k]?.length || 0)})`), () => openRulings(k), 'court']] : []),
   ];
@@ -2100,7 +2154,7 @@ document.addEventListener('close', e => e.target.matches?.('dialog') && state.ta
 // A 子法 chip on a search card opens that 子法, not the article.
 document.addEventListener('click', e => {
   const sub = e.target.closest('[data-sub]');
-  if (sub) (e.preventDefault(), e.stopPropagation(), go(`law=${sub.dataset.sub}`));
+  if (sub) (e.preventDefault(), e.stopPropagation(), readLaw(sub.dataset.sub));
   // A quick question runs its search.
   const q = e.target.closest('.lw-quick-q');
   if (q) go(`tab=laws&q=${encodeURIComponent(q.dataset.q)}`);
@@ -2121,9 +2175,14 @@ document.addEventListener(
     // tapped outside 立法 (我的, a law you're reading, 首頁): over that screen,
     // so closing it is back where you were. A bill and a 立委 in 我的 open the
     // same way (Jay 2026-11-05: a 立委 went to 立法, a bill didn't).
-    if (state.tab !== 'bills' && (m = (a.getAttribute('href') || '').match(/^#(item|who|budget|notice|meet)=([^&]+)(?:&d=([^&]*))?(?:&round=(passed))?$/))) return e.preventDefault(), overHere(m[1], decodeURIComponent(m[2]), m[3] || '', m[4] || '');
+    // Tapped in a sheet (立法's too: a bill from a meeting's sheet), over that sheet, so
+    // closing it is back on the sheet (Jay 2026-12-07: a bill opened from the 議程 closed it).
+    const inSheet = Boolean(a.closest('dialog'));
+    if (opensOver({ kind: 'bill', tab: state.tab, inSheet }) && (m = (a.getAttribute('href') || '').match(/^#(item|who|budget|notice|meet)=([^&]+)(?:&d=([^&]*))?(?:&round=(passed))?$/))) return e.preventDefault(), overHere(m[1], decodeURIComponent(m[2]), m[3] || '', m[4] || '');
     // (A budget card's link names its tab too: #tab=bills&f=budget&budget=<k>.)
-    if (state.tab !== 'bills' && (m = (a.getAttribute('href') || '').match(/^#tab=bills&f=budget&budget=([^&]+)$/))) return e.preventDefault(), overHere('budget', decodeURIComponent(m[1]));
+    if (opensOver({ kind: 'bill', tab: state.tab, inSheet }) && (m = (a.getAttribute('href') || '').match(/^#tab=bills&f=budget&budget=([^&]+)$/))) return e.preventDefault(), overHere('budget', decodeURIComponent(m[1]));
+    // A law tapped in a sheet or in 問法律: read over where you are (an article's link, .lw-ref, opens its peek).
+    if (!a.classList.contains('lw-ref') && opensOver({ kind: 'law', tab: state.tab, inSheet }) && (m = (a.getAttribute('href') || '').match(/^#law=([^&]+)(?:&a=([^&]+))?/))) return e.preventDefault(), readOver(decodeURIComponent(m[1]), m[2] ? decodeURIComponent(m[2]) : '');
     if (a.dataset.text) return e.preventDefault(), openRuleText(a.dataset.text, label);
     if ((m = href.match(/^https:\/\/ivod\.ly\.gov\.tw\/Play\/Clip\/\w+\/(\d+)/))) return e.preventDefault(), openClip(m[1], label);
     if ((m = href.match(/^https:\/\/ppg\.ly\.gov\.tw\/ppg\/bills\/(\d+)\/details/))) return e.preventDefault(), openBillById(m[1]);
@@ -2143,7 +2202,7 @@ document.addEventListener('click', e => {
   const rul = e.target.closest('.lw-rul');
   if (rul) return openRulings(rul.dataset.art);
   const no = e.target.closest('.lw-no');
-  if (no && !no.closest('dialog')) return articleMenu(no.dataset.art);
+  if (no && no.closest('#panel-laws')) return articleMenu(no.dataset.art);
   const a = e.target.closest('a.lw-ref');
   if (!a) return;
   e.preventDefault();
@@ -2158,8 +2217,9 @@ document.addEventListener('click', e => {
   peek(law, from, to || from, Number(para) || 0);
 });
 
-const trail = linkTrail();
-async function peek(p, from, to, para, { back = false } = {}) {
+// An article tapped: its sheet over where you are (a link in it: another over it; ✕ back
+// to the one before, as every sheet: Jay 2026-12-07).
+async function peek(p, from, to, para) {
   let law;
   try {
     law = await lawFile(p);
@@ -2172,15 +2232,12 @@ async function peek(p, from, to, para, { back = false } = {}) {
   const heads = arts.length ? headingsOver(law, arts[0][1]).map(x => `<h2 class="lw-h d${x.depth}">${esc(x.t)}</h2>`).join('') : '';
   const body = arts.length ? heads + arts.map(a => articleHtml(a, { names: state.names, self: selfOf(law), keys, p: law.p })).join('') : `<p class="lw-none">${W(`${law.n}沒有收錄${artLabel(from)}（可能已刪除或改號）`, `Article ${from} isn’t in this law (repealed or renumbered)`)}</p>`;
   const content = h('div', { class: 'lw-peek', html: body });
-  const openFull = h('button', { class: 'q-btn block', type: 'button', text: W('打開整部法規', 'Open the whole law'), onclick: () => (trail.current?.close(), go(`law=${p}&a=${from}`)) });
-  const lead = trail.length + (back ? 0 : 1) > 1 ? h('button', { class: 'lw-back', type: 'button', 'aria-label': W('上一條', 'Back'), html: ICON.back, onclick: () => { const prev = trail.back(); if (prev) peek(...prev, { back: true }); } }) : null;
+  const openFull = h('button', { class: 'q-btn block', type: 'button', text: W('打開整部法規', 'Open the whole law'), onclick: () => readOver(p, from) });
   const title = `${law.n === state.law?.n ? '' : lawAt(law)}${from === to ? artLabel(from, en) : rangeLabel(from, to, en)}`;
   // 白話解釋 of what's shown: the article, or a range of up to 8 together.
   const live = arts.filter(a => !/^[（(]刪除[）)]$/.test(a[2].trim())).map(a => a[1]);
-  const explainBtn = live.length && live.length <= 8 ? h('button', { class: 'q-btn primary block lw-spark-btn', type: 'button', html: `${ICON_SPARK}<span>${live.length > 1 ? W(`白話解釋這 ${live.length} 條`, `Explain these ${live.length}`) : W('白話解釋', 'Explain in plain words')}</span>`, onclick: () => (trail.current?.close(), explain(law, live)) }) : null;
-  const s = sheet({ title, lead, closeLabel: W('關閉', 'Close'), cls: 'lw-peek-sheet', body: [content, h('div', { class: 'lw-peek-foot' }, [explainBtn, openFull].filter(Boolean))], onClose: () => trail.closed(s) });
-  // The new sheet is on the trail before the old one closes (its close lands late).
-  trail.show(s, [p, from, to, para], { back })?.close();
+  const explainBtn = live.length && live.length <= 8 ? h('button', { class: 'q-btn primary block lw-spark-btn', type: 'button', html: `${ICON_SPARK}<span>${live.length > 1 ? W(`白話解釋這 ${live.length} 條`, `Explain these ${live.length}`) : W('白話解釋', 'Explain in plain words')}</span>`, onclick: () => explain(law, live) }) : null;
+  sheet({ title, closeLabel: W('關閉', 'Close'), cls: 'lw-peek-sheet', body: [content, h('div', { class: 'lw-peek-foot' }, [explainBtn, openFull].filter(Boolean))] });
   if (para) flash(content.querySelector(`[data-para="${para}"]`) || content);
 }
 
@@ -3400,7 +3457,6 @@ async function openNotice(id) {
       `<div class="lw-notice-acts">${openNow ? `<a class="q-btn lw-notice-go" href="${esc(noticeUrl(n.id))}" target="_blank" rel="noopener">${W('到眾開講留言', 'Comment on join.gov.tw')}</a>` : `<a class="q-more q-more-go lw-out" href="${esc(noticeUrl(n.id))}" target="_blank" rel="noopener"><span>${W('眾開講原文', 'On join.gov.tw')}</span><span class="q-more-chev" aria-hidden="true">›</span></a>`}${d?.pdf ? `<a class="q-more q-more-go lw-out" href="${esc(d.pdf)}" target="_blank" rel="noopener"><span>${W('草案 PDF', 'Draft PDF')}</span><span class="q-more-chev" aria-hidden="true">›</span></a>` : ''}${openNow && d?.email ? `<a class="q-more q-more-go lw-out" href="mailto:${esc(d.email)}?subject=${encodeURIComponent(`對「${noticeName(n)}」的意見`)}"><span>${W('寫信給承辦人', 'Email the agency')}</span><span class="q-more-chev" aria-hidden="true">›</span></a>` : ''}</div>`;
     body.querySelector('[data-nmore]')?.addEventListener('click', e => (e.currentTarget.previousElementSibling.insertAdjacentHTML('beforeend', rows.slice(shown).map(rowHtml).join('')), e.currentTarget.remove()));
     body.querySelector('.lw-notice-about')?.addEventListener('click', e => e.currentTarget.classList.toggle('open'));
-    body.querySelectorAll('.lw-cites a').forEach(a => a.addEventListener('click', () => body.closest('dialog')?.close()));
   };
   draw();
   if (n.d) draw(await data(`bills/notice/${encodeURIComponent(id)}.json`).catch(() => ({ rows: [] })));
@@ -3427,7 +3483,7 @@ async function openItem(k, { round } = {}) {
   const who = it.by?.length ? h('div', { class: 'lw-item-who', html: `<h4>${W('誰提的', 'Proposed by')}</h4><div class="lw-parties">${partyChips(it.by, en, 6)}</div>` }) : null;
   const why = h('div', { class: 'lw-item-why', html: `<h4>${W('為什麼要修', 'Why, as filed')}</h4><span class="q-skel" style="height:56px"></span>` });
   const changes = h('div', { class: 'lw-item-diff', html: `<h4>${W('修什麼', 'What it changes')}</h4><div class="lw-diffs"><span class="q-skel" style="height:72px"></span></div>` });
-  const openLawBtn = it.p ? h('button', { class: 'q-btn block', type: 'button', text: W('打開現行法規', 'Open the law in force'), onclick: () => (s.close(), go(`law=${it.p}`)) }) : null;
+  const openLawBtn = it.p ? h('button', { class: 'q-btn block', type: 'button', text: W('打開現行法規', 'Open the law in force'), onclick: () => readOver(it.p) }) : null;
   const votes = h('div', { class: 'lw-item-votes' });
   votesOn(it.p, it.n).then(list => list.length && votes.replaceChildren(h('h4', { text: W(`院會表決（${list.length}）`, `Floor votes (${list.length})`) }), voteList(list)));
   const rul = h('div', { class: 'lw-item-who' });
@@ -3913,8 +3969,7 @@ async function voteSheet(i) {
   const s = sheet({ title: W(`表決 · ${shortDay(v[1])}`, `Vote · ${shortDay(v[1])}`), closeLabel: W('關閉', 'Close'), body });
   body.addEventListener('click', e => {
     const b = e.target.closest('[data-who]');
-    if (b?.dataset.who) (s.close(), go(`who=${b.dataset.who}`));
-    if (e.target.closest('.lw-vote-on a')) s.close();
+    if (b?.dataset.who) overHere('who', b.dataset.who);
   });
 }
 

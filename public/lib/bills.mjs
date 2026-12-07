@@ -413,9 +413,39 @@ export function whyOf(text) {
 
 // A version's purpose in a line, for a card: its 案由's 為… clause (what the
 // sponsor wants), else its first words; nothing for a procedural motion.
+// A purpose copied onto the wrong bill (Jay 12-03: 總統副總統選舉罷免法 read 「為了健全教師待遇制度…」):
+// 立法院's own data gives two bills of different laws, by different sponsors, one 案由, which names
+// one bill's law and not the other's (廖先翔's 教師待遇條例 and 廖偉翔's 選罷法, the same day). The
+// purpose stays on the bill whose law it names; the other's is left blank. A package (one sponsor's
+// bills to several laws, one purpose) keeps it on each.
+const hanPairs = s => {
+  const out = new Set();
+  for (const w of String(s || '').match(/[一-鿿]+/g) || []) for (let i = 0; i + 1 < w.length; i++) out.add(w.slice(i, i + 2));
+  return out;
+};
+// (A withdrawal's 案由 is its notice to the co-sponsors, never a purpose: 「並自行通知其他共同提案人及連署人」.)
+const NOT_WHY = /^並?自行通知/;
+const LAW_WORDS = new Set(['條例', '例法', '修正', '草案', '施行', '組織']);
+const firstSponsor = b => String(b.by || '').replace(/^本院委員/, '').replace(/等\d+人.*$/, '');
+export function strayAbouts(bills) {
+  const same = new Map();
+  for (const b of bills) if (b.a) same.set(b.a, [...(same.get(b.a) || []), b]);
+  const stray = new Set();
+  for (const [a, list] of same) {
+    if (new Set(list.map(b => (b.laws || []).join())).size < 2) continue;
+    const words = hanPairs(a);
+    const names = b => [...hanPairs((b.names || []).join(''))].filter(p => !LAW_WORDS.has(p));
+    const named = list.filter(b => names(b).some(p => words.has(p)));
+    if (!named.length) continue;
+    const by = new Set(named.map(firstSponsor));
+    for (const b of list) if (!named.includes(b) && (b.names || []).length && !by.has(firstSponsor(b))) stray.add(b.id);
+  }
+  return bills.map(b => (stray.has(b.id) || NOT_WHY.test(b.a || '') ? { ...b, a: '' } : b));
+}
+
 export function aboutOf(text, max = 48) {
   const s = whyOf(text).replace(/。$/, '').replace(/[；;]\s*[，,]/g, '，').replace(/。，/g, '，');
-  if (!s || /復議|^(行政院|司法院|考試院|監察院)函/.test(s)) return '';
+  if (!s || /復議|^(行政院|司法院|考試院|監察院)函/.test(s) || /撤回.*自行通知/.test(s)) return '';
   const parts = s.split(/(?<=[，；。])/);
   let i = -1;
   parts.forEach((p, k) => {
@@ -423,5 +453,6 @@ export function aboutOf(text, max = 48) {
   });
   let out = i > 0 ? `為了${parts.slice(i).join('').replace(/^(為了?|以利|俾)/, '')}` : s.replace(/^(因為|經?查|按)/, '');
   out = out.replace(/^為了(利|使|期)/, '為了').replace(/[，；。]$/, '');
+  if (NOT_WHY.test(out)) return '';
   return out.length > max ? `${out.slice(0, max - 1)}…` : out;
 }

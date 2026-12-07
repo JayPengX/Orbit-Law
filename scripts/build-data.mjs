@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile, rm, copyFile } from 'node:fs/promises';
 import { readFileSync, existsSync } from 'node:fs';
 import { compactLaw, compactEn, indexRow, diffLaws, diffTexts, historyChange, mergeChanges, CHANGES_DAYS } from '../public/lib/data.mjs';
-import { compactBill, foldBills, mergeBills, billCounts, stageOf, unsignedIn, unsignedMap, gazetteIn, heardPassed, withHeard, onFloor, sentIn, sentNews } from '../public/lib/bills.mjs';
+import { compactBill, strayAbouts, foldBills, mergeBills, billCounts, stageOf, unsignedIn, unsignedMap, gazetteIn, heardPassed, withHeard, onFloor, sentIn, sentNews } from '../public/lib/bills.mjs';
 import { buildIndex } from '../public/lib/fulltext.mjs';
 import { nameMap } from '../public/lib/refs.mjs';
 import { delegations, regCount, formerNames } from '../public/lib/deleg.mjs';
@@ -202,7 +202,7 @@ if (args.bills !== 'off') {
   const unique = [...new Map(fresh.map(b => [b.id, b])).values()];
   fresh.length = 0;
   fresh.push(...unique);
-  const all = since ? mergeBills(prevAll.bills, fresh) : fresh;
+  const all = strayAbouts(since ? mergeBills(prevAll.bills, fresh) : fresh);
   await writeFile(out + 'bills/all.json', JSON.stringify({ term, built: new Date().toISOString(), bills: all }));
   const pcodes = new Map(laws.map(l => [l.n, l.p]));
   const modified = new Map(laws.map(l => [l.p, l.m]));

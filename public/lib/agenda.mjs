@@ -87,6 +87,20 @@ export function twNow(now = new Date()) {
 }
 
 // Every meeting day on its own, in order: [{ m, d, from, to, place, ppg }].
+// A meeting's business, its first line that says something (Jay 12-03: 現在開會中 read 「上午9:00」):
+// past a time (上午9:00, 上午9時至10時) and a bare heading (一、繼續審查, 討論提綱) to what they head,
+// the heading's 審查 kept in front of it.
+const TIME_LINE = /^(上午|下午|中午|晚上)?\s*\d{1,2}\s*([:：]\s*\d\d|時(\d\d分)?)(\s*(至|到|-|－|~|～)\s*(上午|下午|中午)?\s*\d{1,2}\s*([:：]\s*\d\d|時(\d\d分)?))?\s*(起|開始)?\s*$/;
+const HEAD_LINE = /^([一二三四五六七八九十]+、)?\s*((繼續)?審查(審議)?|討論提綱|議程|事由)\s*[：:]?\s*$/;
+export function meetLead(text) {
+  const lines = String(text || '').split('\n').map(x => x.trim()).filter(Boolean);
+  while (lines.length > 1 && TIME_LINE.test(lines[0])) lines.shift();
+  const head = lines.length > 1 && lines[0].match(HEAD_LINE);
+  if (!head) return lines[0] || '';
+  const next = lines[1].replace(/^[（(][一二三四五六七八九十]+[）)]\s*/, '').replace(/^[一二三四五六七八九十]+、\s*/, '');
+  return /審查/.test(head[2]) && !/^(繼續)?審查/.test(next) ? `審查${next}` : next;
+}
+
 export const sittings = meets => meets.flatMap(m => m.days.map(x => ({ ...x, m }))).sort((a, b) => (a.d + a.from < b.d + b.from ? -1 : a.d + a.from > b.d + b.from ? 1 : 0));
 
 // A sitting's state at `now`: 'live' (inside its scheduled hours), 'later'

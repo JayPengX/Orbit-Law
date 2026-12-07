@@ -27,7 +27,7 @@ import { expand, concepts, lawGroups, orderLaws, snippet, QUICK, QUICK_EN, phras
 const quickName = w => (en && QUICK_EN[w]) || w;
 import { lawHtml, articleHtml, articlesBetween, contents, timeline, esc, artLabel, rangeLabel, freshMarks, plainHtml, linkedHtml, ruleHtml, proseHtml, notesHtml } from './lib/view.mjs';
 import { PASSED, PROMULGATED, whyOf, openRound, passedRoundOf, articlesTouched, articlesOfTitle } from './lib/bills.mjs';
-import { compactMeet, meetsUrl, withCopy, sittings, meetState, nextSitting, twNow, liveOf, liveHls } from './lib/agenda.mjs';
+import { compactMeet, meetsUrl, withCopy, sittings, meetState, nextSitting, twNow, liveOf, liveHls, meetLead } from './lib/agenda.mjs';
 import { keptRules, loadMine, saveMine, toggleFollow, markSeen, addRecent, toggleMark, isMarked, lawsChanged, newCount, newsKeys, billMoved, loadTold, saveTold, today, encodeMine, decodeMine, mergeMine } from './lib/store.mjs';
 import { askLaw, askBill, askDiff, askRuling, askTown, askPaper, askError, passFetch, MAX_Q } from './lib/ask.mjs';
 import { searchText } from './lib/fulltext.mjs';
@@ -4317,7 +4317,7 @@ const meetDay = d => {
 // A meeting's business in two short lines: its first item, the filler words
 // (行政院函送, 擬具) out, cut at a clause so a narrow screen never clamps it.
 const meetWhat = (m, most = 26) => {
-  let t = String(m.why || m.title).split(/\n|。(?=[二三四五六七八九十]+、)/)[0].replace(/^[一二三四五六七八九十]+、/, '').replace(/行政院函(送|請)?|(本院)?委員[^，、]{2,12}?等\d+人擬具|擬具|請審議案|請同意案|[。]$/g, '');
+  let t = meetLead(m.why || m.title).split(/。(?=[二三四五六七八九十]+、)/)[0].replace(/^[一二三四五六七八九十]+、/, '').replace(/行政院函(送|請)?|(本院)?委員[^，、]{2,12}?等\d+人擬具|擬具|請審議案|請同意案|[。：:]$/g, '');
   // A briefing or a hearing: its title in 「」 says it best.
   const quoted = t.length > most && t.match(/[「《]([^」》]{4,})[」》]/);
   if (quoted) t = `${/^邀請/.test(t) ? W('專題報告：', 'Briefing: ') : ''}${quoted[1].replace(/[《》]/g, '')}`;

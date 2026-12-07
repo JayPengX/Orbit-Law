@@ -550,8 +550,8 @@ test('AI calls carry the Law Pass session, a 401 asked once more with a new toke
   assert.deepEqual(urls, [['https://w/law-chat?v=1&qt=old', 'text/plain'], ['https://w/law-chat?v=1&qt=new', 'text/plain']]);
 });
 test('bill and diff explanations: shapes kept, cites only among the asked', async () => {
-  const b = await askBill({ bill: '20' }, async () => ({ ok: true, json: async () => ({ answer: 'a', changes: [{ text: 'x', article: '5' }, { text: '' }], who: ['勞工'], covered: true }) }));
-  assert.deepEqual(b.changes, [{ text: 'x', article: '5' }]);
+  const b = await askBill({ bill: '20' }, async () => ({ ok: true, json: async () => ({ answer: 'a', changes: [{ text: 'x', articles: ['5', '6'] }, { text: '' }], who: ['勞工'], covered: true }) }));
+  assert.deepEqual(b.changes, [{ text: 'x', articles: ['5', '6'] }]);
   assert.deepEqual(b.who, ['勞工']);
   const d = await askDiff({ p: 'B', arts: ['1'] }, async () => ({ ok: true, json: async () => ({ answer: 'a', points: [{ text: 'y', cites: ['1', '9'] }], covered: true }) }));
   assert.deepEqual(d.points, [{ text: 'y', cites: ['1'] }]);

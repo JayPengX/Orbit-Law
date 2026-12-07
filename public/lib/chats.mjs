@@ -86,3 +86,34 @@ export function chatMatches(c, q) {
   const text = [c.t, ...(c.turns || []).map(t => (t.role === 'user' ? t.text : `${t.r?.verdict || ''} ${t.r?.answer || ''}`))].join(' ').toLowerCase();
   return words.every(w => text.includes(w));
 }
+
+// A chat as plain text, to share it from this phone (Jay 12-07: "get my chat
+// record out"; it never leaves the phone otherwise): each question, then its
+// answer's verdict, answer, points and consequences with the articles and
+// cases they cite, its next steps. Waits and errors were never kept.
+export function chatText(c, en = false) {
+  const lines = [String(c?.t || ''), ''];
+  for (const turn of c?.turns || []) {
+    if (turn.role === 'user') {
+      lines.push(`${en ? 'Q' : '問'}：${String(turn.text || '').trim()}`);
+      continue;
+    }
+    const r = turn.r || {};
+    const law = new Map((r.sources || []).map(s => [`${s.p}:${s.key}`, `${s.n} ${en ? `art. ${s.key}` : `第 ${s.key} 條`}`]));
+    const cases = new Map((r.cases || []).map(x => [x.jid, x.no || x.jid]));
+    const rules = new Map((r.rules || []).map(x => [x.id, x.n]));
+    const cites = list => [...new Set((list || []).map(k => law.get(k) || cases.get(k) || rules.get(k)).filter(Boolean))];
+    const pt = p => {
+      const by = cites(p.cites);
+      return `・${p.text}${by.length ? `（${by.join('、')}）` : ''}`;
+    };
+    lines.push(`${en ? 'A' : '答'}：${[r.verdict, r.answer].filter(Boolean).join('\n')}`);
+    for (const f of r.facts || []) lines.push(`${f.k}：${f.v}`);
+    lines.push(...(r.points || []).map(pt));
+    if (r.consequences?.length) lines.push(en ? 'Consequences:' : '後果：', ...r.consequences.map(pt));
+    if (r.next?.length) lines.push(en ? 'Next:' : '下一步：', ...r.next.map((x, i) => `${i + 1}. ${x}`));
+    if (r.cases?.length) lines.push(`${en ? 'Similar cases' : '類似判決'}：${r.cases.map(x => `${x.no || x.jid}${x.t ? ` ${x.t}` : ''}`).join('；')}`);
+    lines.push('');
+  }
+  return lines.join('\n').trim();
+}

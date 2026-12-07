@@ -124,6 +124,41 @@ export async function chatLaw({ q, history = [], pin = [], mine = null, lang = '
   return cleanChat(j);
 }
 
+// 附上文件: up to MAX_DOCS papers in a chat, each its own chip (Jay 12-07: a
+// file shown as a file, never a line of scanned words; several at once).
+export const MAX_DOCS = 3;
+export const DOC_CHARS = 6000;
+// The papers read, as the proxy takes one doc (6,000 characters, law-chat.js
+// CHAT_LIMITS.maxDoc): each under its name, the room shared out evenly and
+// what a short one leaves given to the others. null when none is read.
+export function docsPayload(docs, max = DOC_CHARS) {
+  const ready = (docs || []).filter(d => d && d.state === 'ready' && String(d.text || '').trim());
+  if (!ready.length) return null;
+  const heads = ready.map(d => `【${String(d.title || d.name || '').slice(0, 40)}】\n`);
+  let room = max - heads.reduce((n, x) => n + x.length + 2, 0);
+  const share = new Array(ready.length).fill(0);
+  // (Shared out evenly; a short one's rest goes round again.)
+  let left = ready.map((_, i) => i);
+  while (left.length && room > 0) {
+    const each = Math.floor(room / left.length);
+    if (each <= 0) break;
+    const next = [];
+    for (const i of left) {
+      const want = String(ready[i].text).length - share[i];
+      const take = Math.min(want, each);
+      share[i] += take;
+      room -= take;
+      if (want > take) next.push(i);
+    }
+    if (next.length === left.length && next.every(i => String(ready[i].text).length > share[i]) && room < next.length) break;
+    left = next;
+  }
+  return {
+    title: ready.map(d => d.title || d.name).join('、').slice(0, 60),
+    text: ready.length === 1 ? String(ready[0].text).slice(0, max) : ready.map((d, i) => `${heads[i]}${String(d.text).slice(0, share[i])}`).join('\n\n').slice(0, max)
+  };
+}
+
 // NDJSON lines, each to `each`; the last line that isn't a stage is the answer.
 async function readLines(body, each) {
   const reader = body.getReader();
@@ -163,6 +198,7 @@ const LOOK = {
 const joinZh = l => (l.length > 1 ? `${l.slice(0, -1).join('、')}和${l.at(-1)}` : l[0] || '');
 const joinEn = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0] || '');
 export function stageText(o, en = false) {
+  if (o?.stage === 'docs') return en ? 'Finishing reading your papers…' : '先把文件讀完…';
   if (o?.stage === 'found') {
     const look = (Array.isArray(o.look) ? o.look : ['cases']).filter(k => LOOK[k]).map(k => LOOK[k][en ? 1 : 0]);
     if (en) return `${o.arts ? `${o.arts} articles found; ` : ''}checking ${joinEn(look) || 'more'}…`;

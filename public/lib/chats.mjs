@@ -95,7 +95,8 @@ export function chatText(c, en = false) {
   const lines = [String(c?.t || ''), ''];
   for (const turn of c?.turns || []) {
     if (turn.role === 'user') {
-      lines.push(`${en ? 'Q' : '問'}：${String(turn.text || '').trim()}`);
+      const files = (turn.files || []).filter(Boolean);
+      lines.push(`${en ? 'Q' : '問'}：${String(turn.text || '').trim()}${files.length ? `（${en ? 'with ' : '附上：'}${files.join('、')}）` : ''}`);
       continue;
     }
     const r = turn.r || {};

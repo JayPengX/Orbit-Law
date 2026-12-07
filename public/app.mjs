@@ -56,7 +56,7 @@ import { TOWN_YOUTUBE } from './lib/town-video.mjs';
 import { askBlocks, turnAt, clock, topicWords } from './lib/town-audio.mjs';
 import { paperParts, partItems } from './lib/town-paper.mjs';
 import { splitClauses, contractKind, sidesOf, prepClauses, cleanCheck, levelCounts, fileBase64, LEVELS, KIND_NAMES, CONTRACT_MAX } from './lib/contract.mjs';
-import { chatLaw, chatError, stageText, STARTERS, askIdeas, MAX_CHAT_Q, mineOf, CITIES, readCity, saveCity, citiesOf, answerText as chatAnswerText, answerCites } from './lib/chat.mjs';
+import { chatLaw, chatError, stageText, STARTERS, askIdeas, MAX_CHAT_Q, mineOf, CITIES, readCity, saveCity, citiesOf, answerText as chatAnswerText, answerCites, MAX_DOCS, docsPayload } from './lib/chat.mjs';
 import { readLog, noteRead, lawPlace } from './lib/reading.mjs';
 import { forYou, lawItem as pickItem, COMMON } from './lib/foryou.mjs';
 import { parseHistory } from './lib/history.mjs';
@@ -2186,20 +2186,20 @@ async function peek(p, from, to, para, { back = false } = {}) {
 
 // ---- 問法律: questions answered from the articles, each point citing one ----------------
 
-const chat = { id: newChatId(), turns: [], pin: null, busy: false };
+const chat = { id: newChatId(), turns: [], pin: null, docs: [], busy: false };
 // Saved chats (on this phone): every answered chat, newest first.
 let chats = loadChats();
 const keepChat = () => (chats = saveChats(putChat(chats, chat)));
 function newChat() {
   if (chat.busy) return;
-  Object.assign(chat, { id: newChatId(), turns: [], pin: null, doc: null });
+  Object.assign(chat, { id: newChatId(), turns: [], pin: null, docs: [] });
   drawPin();
   drawChat();
 }
 function openChat(id) {
   const c = chats.find(x => x.id === id);
   if (!c || chat.busy) return;
-  Object.assign(chat, { id: c.id, turns: c.turns.map(t => ({ ...t })), pin: c.pin, doc: null });
+  Object.assign(chat, { id: c.id, turns: c.turns.map(t => ({ ...t })), pin: c.pin, docs: [] });
   drawPin();
   drawChat();
   requestAnimationFrame(() => [...document.querySelectorAll('#chat .lw-msg.me')].pop()?.scrollIntoView({ block: 'start' }));
@@ -2374,7 +2374,8 @@ function drawAsk() {
       const again = e.target.closest('[data-chat]');
       if (again) openChat(again.dataset.chat);
       if (e.target.closest('.lw-pin-x')) ((chat.pin = null), drawPin());
-      if (e.target.closest('.lw-doc-x')) ((chat.doc = null), drawPin());
+      const dx = e.target.closest('.lw-doc-x');
+      if (dx) ((chat.docs = chat.docs.filter(d => d.id !== dx.dataset.doc)), drawPin());
       if (e.target.closest('.lw-new')) newChat();
       if (e.target.closest('.lw-city')) citySheet();
       const v = e.target.closest('[data-vote-id]');
@@ -2398,10 +2399,11 @@ function drawPin() {
   const el = document.querySelector('.lw-pin');
   if (!el) return;
   // (The articles brought along, and the reader's paper: each a line of its own, each with its ×.)
-  el.hidden = !chat.pin && !chat.doc && !chat.reading;
+  el.hidden = !chat.pin && !chat.docs.length;
   el.innerHTML = [
     chat.pin ? `<div class="lw-pin-row"><span>${W('帶著', 'With')} ${esc(shortName(chat.pin.n))} ${esc(chat.pin.arts.map(k => artLabel(k, en)).join('、'))}</span><button type="button" class="lw-pin-x" aria-label="${W('移除', 'Remove')}">×</button></div>` : '',
-    chat.reading ? `<div class="lw-pin-row"><span>${W('讀文件中…', 'Reading the paper…')}</span></div>` : chat.doc ? `<div class="lw-pin-row"><span>${W('附上', 'With')} ${esc(chat.doc.title)}</span><button type="button" class="lw-doc-x" aria-label="${W('移除', 'Remove')}">×</button></div>` : ''
+    // (Each paper a file: its name, and reading, its words' count or that it couldn't be read.)
+    chat.docs.length ? `<div class="lw-atts">${chat.docs.map(d => fileChip(d, true)).join('')}</div>` : ''
   ].join('');
 }
 
@@ -2449,27 +2451,36 @@ async function paperFiles(ai, files) {
   return sent.length ? { sent } : { error: W('這張照片打不開，換一張試試。', 'That picture couldn’t be opened. Try another.') };
 }
 // 附上文件 (問法律's composer): a paper's photos or PDF read into its words (law-doc-read, the cheap
-// model), kept with this chat and sent with each question about it; never saved.
+// model), kept with this chat and sent with each question about it; never saved. Up to MAX_DOCS,
+// each a file chip; a question sent while one is still being read waits for it (Jay 12-07).
+const fileChip = (d, x = false) => `<span class="lw-att${d.state === 'failed' ? ' failed' : ''}"><i aria-hidden="true">${ICON_CONTRACT}</i><span class="lw-att-name">${esc(d.title || d.name)}</span>${x ? `<small>${d.state === 'reading' ? W('讀取中…', 'Reading…') : d.state === 'failed' ? W('讀不出來', 'Couldn’t read') : esc(W(`${d.text.length.toLocaleString()} 字`, `${d.text.length.toLocaleString()} chars`))}</small><button type="button" class="lw-doc-x" data-doc="${esc(d.id)}" aria-label="${W('移除', 'Remove')}">×</button>` : ''}</span>`;
 async function attachDoc() {
-  if (chat.busy || chat.reading) return;
+  if (chat.busy) return;
+  if (chat.docs.length >= MAX_DOCS) return toast(W(`最多附上 ${MAX_DOCS} 份文件`, `${MAX_DOCS} papers at most`));
   const ai = await import('#kit/ai.mjs').catch(() => null);
   if (!ai?.aiCall) return toast(W('這個功能需要更新 App，關掉重開一次。', 'Close and reopen the app to update it.'));
   const got = await ai.pickPicture?.({ camera: false, multiple: true, accept: 'image/*,application/pdf' });
   const files = (Array.isArray(got) ? got : got ? [got] : []).slice(0, CONTRACT_MAX.files);
   if (!files.length) return;
-  chat.reading = true;
+  const base = String(files[0].name || '').replace(/\.[a-z0-9]+$/i, '') || W('你的文件', 'Your paper');
+  const doc = { id: `d${Date.now().toString(36)}${chat.docs.length}`, name: files.length > 1 ? W(`${base} 等 ${files.length} 張`, `${base} +${files.length - 1}`) : base, state: 'reading', title: '', text: '' };
+  chat.docs.push(doc);
   drawPin();
-  try {
-    const { sent, error } = await paperFiles(ai, files);
-    if (error) return toast(error);
-    const r = await ai.aiCall('law-doc-read', { files: sent, lang: en ? 'en' : 'zh' }, { timeout: 75_000 });
-    if (r?.error || !r?.out) return toast(ai.aiSays(r?.error, r?.left));
-    if (r.out.kind === 'none' || !r.out.text) return toast(W('看不出這是什麼文件，換一張清楚、整頁的照片再試。', 'That doesn’t read as a paper. Try a clear photo of the whole page.'));
-    chat.doc = { title: r.out.title || W('你的文件', 'Your paper'), text: r.out.text };
-  } finally {
-    chat.reading = false;
-    drawPin();
-  }
+  const fail = msg => ((doc.state = 'failed'), msg && toast(msg));
+  doc.ready = (async () => {
+    try {
+      const { sent, error } = await paperFiles(ai, files);
+      if (error) return fail(error);
+      const r = await ai.aiCall('law-doc-read', { files: sent, lang: en ? 'en' : 'zh' }, { timeout: 75_000 });
+      if (r?.error || !r?.out) return fail(ai.aiSays(r?.error, r?.left));
+      if (r.out.kind === 'none' || !r.out.text) return fail(W('看不出這是什麼文件，換一張清楚、整頁的照片再試。', 'That doesn’t read as a paper. Try a clear photo of the whole page.'));
+      Object.assign(doc, { state: 'ready', title: r.out.title || doc.name, text: r.out.text });
+    } catch {
+      fail(W('這份文件讀不出來，換一份試試。', 'That paper couldn’t be read. Try another.'));
+    } finally {
+      drawPin();
+    }
+  })();
 }
 let contractOpen = false;
 async function contractSheet() {
@@ -2607,7 +2618,7 @@ const draftHtml = d => (d?.verdict ? `${aiLine(d.verdict)}${d.answer ? `<p class
 function turnHtml(t) {
   // (A chat saved by an older app may lack a part: each list there, empty.)
   if (t.r) t = { ...t, r: { points: [], consequences: [], next: [], followups: [], sources: [], ...t.r } };
-  if (t.role === 'user') return `<div class="lw-msg me"><p>${esc(t.text)}</p></div>`;
+  if (t.role === 'user') return `<div class="lw-msg me">${t.files?.length ? `<div class="lw-atts">${t.files.map(n => fileChip({ name: n })).join('')}</div>` : ''}<p>${esc(t.text)}</p></div>`;
   if (t.wait) return `<div class="lw-msg ai"><div class="lw-draft">${draftHtml(t.draft)}</div><div class="lw-typing"><i></i><i></i><i></i></div><small class="lw-srcs lw-stage">${esc(stageText(t.stage, en))}</small></div>`;
   if (t.error) return `<div class="lw-msg ai"><p class="lw-none">${esc(chatError(t.error, en))}</p></div>`;
   const r = t.r;
@@ -2671,7 +2682,9 @@ async function ask(text) {
   }
   chat.busy = true;
   const history = chat.turns.filter(t => t.role === 'user' || t.r).map(t => (t.role === 'user' ? { role: 'user', text: t.text } : { role: 'model', text: chatAnswerText(t.r), cites: answerCites(t.r) }));
-  chat.turns.push({ role: 'user', text }, { role: 'model', wait: true });
+  // (The papers it goes with, as files over the question.)
+  const files = chat.docs.filter(d => d.state !== 'failed').map(d => d.title || d.name);
+  chat.turns.push({ role: 'user', text, ...(files.length ? { files } : {}) }, { role: 'model', wait: true });
   drawChat();
   [...document.querySelectorAll('#chat .lw-msg.me')].pop()?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   const pin = chat.pin ? [{ p: chat.pin.p, arts: chat.pin.arts }] : [];
@@ -2686,7 +2699,12 @@ async function ask(text) {
     const el = [...document.querySelectorAll('#chat .lw-stage')].pop();
     if (el) el.textContent = stageText(wait.draft ? { stage: 'draft' } : o, en);
   };
-  const r = await chatLaw({ q: text, history, pin, mine: mineOf(state.mine), lang: en ? 'en' : 'zh', city: myCities(), doc: chat.doc }, { fetcher: ai, onStage });
+  // (Sent while a paper is still being read: its reading finishes first, then the question goes with it.)
+  if (chat.docs.some(d => d.state === 'reading')) {
+    onStage({ stage: 'docs' });
+    await Promise.all(chat.docs.map(d => d.ready));
+  }
+  const r = await chatLaw({ q: text, history, pin, mine: mineOf(state.mine), lang: en ? 'en' : 'zh', city: myCities(), doc: docsPayload(chat.docs) }, { fetcher: ai, onStage });
   chat.turns[chat.turns.length - 1] = r.error ? { role: 'model', error: r.error } : { role: 'model', r };
   if (!r.error) asked();
   chat.busy = false;

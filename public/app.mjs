@@ -3482,7 +3482,7 @@ async function openItem(k, { round } = {}) {
     changes.querySelector('h4').after(
       aiBox(W('白話說明這個法案', 'Explain this bill'), async () => {
         const r = await askBill({ bill: pick.id, lang: en ? 'en' : 'zh' }, ai);
-        return r.error ? r : { ...r, html: `${r.answer ? `<p class="lw-lead">${esc(r.answer)}</p>` : ''}${r.changes.length ? `<ul class="lw-points">${r.changes.map(c => `<li>${esc(c.text)}${c.article ? ` <span class="lw-cite">${esc(/^\d/.test(c.article) ? (en ? `Art. ${c.article}` : `第${c.article}條`) : c.article)}</span>` : ''}</li>`).join('')}</ul>` : ''}${r.who.length ? `<div class="lw-block blue"><h4><i>${MENU_ICON.gov}</i>${W('影響到誰', 'Who it affects')}</h4><div class="lw-meta">${r.who.map(w => countTag(w)).join('')}</div></div>` : ''}` };
+        return r.error ? r : { ...r, html: `${r.answer ? `<p class="lw-lead">${esc(r.answer)}</p>` : ''}${r.changes.length ? `<ul class="lw-points">${r.changes.map(c => `<li>${esc(c.text)}${c.articles.map(k => ` <span class="lw-cite">${esc(/^\d/.test(k) ? (en ? `Art. ${k}` : `第${k}條`) : k)}</span>`).join('')}</li>`).join('')}</ul>` : ''}${r.who.length ? `<div class="lw-block blue"><h4><i>${MENU_ICON.gov}</i>${W('影響到誰', 'Who it affects')}</h4><div class="lw-meta">${r.who.map(w => countTag(w)).join('')}</div></div>` : ''}` };
       })
     );
     if (pick !== order[0]) changes.querySelector('h4').insertAdjacentHTML('beforeend', `<small> · ${esc(pick.by || '')}${W('的版本', '’s version')}</small>`);

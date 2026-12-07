@@ -65,11 +65,12 @@ export async function askLaw({ p, arts, q = '', lang = 'zh' }, fetcher = globalT
   return { answer: String(j.answer || ''), points, covered: Boolean(j.covered) && points.length > 0, cached: Boolean(j.cached), left: j.left, ...more };
 }
 
-// A bill's 對照表 in plain words: what it changes (by article) and who it affects.
+// A bill's 對照表 in plain words: what it changes (a line for what works
+// together, with every article it rests on) and who it affects.
 export async function askBill({ bill, lang = 'zh' }, fetcher = globalThis.fetch) {
   const j = await post({ mode: 'bill', bill: String(bill), lang }, fetcher);
   if (j.error) return j;
-  const changes = (Array.isArray(j.changes) ? j.changes : []).slice(0, 8).map(c => ({ text: String(c?.text || ''), article: c?.article ? String(c.article) : '' })).filter(c => c.text);
+  const changes = (Array.isArray(j.changes) ? j.changes : []).slice(0, 8).map(c => ({ text: String(c?.text || ''), articles: (Array.isArray(c?.articles) ? c.articles : []).slice(0, 6).map(String).filter(Boolean) })).filter(c => c.text);
   return { answer: String(j.answer || ''), changes, who: (Array.isArray(j.who) ? j.who : []).slice(0, 4).map(String).filter(Boolean), covered: Boolean(j.covered) && (changes.length > 0 || Boolean(j.answer)), left: j.left };
 }
 

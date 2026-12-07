@@ -251,6 +251,21 @@ export function contents(law) {
 }
 
 // The articles a reference reaches (a range: every key between, in order).
+// The headings an article sits under, 編 left out (分則 says nothing): its
+// 章 and 節, as the law names them (Jay 12-07: 刑法 §319-3 opened from 問法律
+// showed no 妨害性隱私及不實性影像罪, the reader's heading over it).
+export function headingsOver(law, key) {
+  const stack = [];
+  for (const a of law?.a || []) {
+    if (a[0] === 'C') {
+      const d = headingDepth(a[2]);
+      stack.length = Math.min(stack.length, d);
+      stack[d] = String(a[2] || '').trim();
+    } else if (a[0] === 'A' && a[1] === key) return stack.slice(1).filter(Boolean).map(t => ({ t, depth: headingDepth(t) }));
+  }
+  return [];
+}
+
 export function articlesBetween(law, from, to = from) {
   const arts = law.a.filter(a => a[0] === 'A');
   const i = arts.findIndex(a => a[1] === from);

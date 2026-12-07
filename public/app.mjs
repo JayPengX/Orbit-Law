@@ -25,7 +25,7 @@ import { searchLaws, rankLaws, parseJump, likelyLaw, ymd, relatedLaws } from './
 import { expand, concepts, lawGroups, orderLaws, snippet, QUICK, QUICK_EN, phraseHits } from './lib/find.mjs';
 // A quick search's name in the reader's language.
 const quickName = w => (en && QUICK_EN[w]) || w;
-import { lawHtml, articleHtml, articlesBetween, contents, timeline, esc, artLabel, rangeLabel, freshMarks, plainHtml, linkedHtml, ruleHtml, proseHtml, notesHtml } from './lib/view.mjs';
+import { lawHtml, articleHtml, articlesBetween, headingsOver, contents, timeline, esc, artLabel, rangeLabel, freshMarks, plainHtml, linkedHtml, ruleHtml, proseHtml, notesHtml } from './lib/view.mjs';
 import { PASSED, PROMULGATED, whyOf, openRound, passedRoundOf, articlesTouched, articlesOfTitle } from './lib/bills.mjs';
 import { compactMeet, meetsUrl, withCopy, sittings, meetState, nextSitting, twNow, liveOf, liveHls, meetLead } from './lib/agenda.mjs';
 import { keptRules, loadMine, saveMine, toggleFollow, markSeen, addRecent, toggleMark, isMarked, lawsChanged, newCount, newsKeys, billMoved, loadTold, saveTold, today, encodeMine, decodeMine, mergeMine } from './lib/store.mjs';
@@ -60,7 +60,7 @@ import { chatLaw, chatError, stageText, STARTERS, askIdeas, MAX_CHAT_Q, mineOf, 
 import { readLog, noteRead, lawPlace } from './lib/reading.mjs';
 import { forYou, lawItem as pickItem, COMMON } from './lib/foryou.mjs';
 import { parseHistory } from './lib/history.mjs';
-import { loadChats, saveChats, putChat, renameChat, dropChat, newChatId, chatGroups, chatGist, chatMatches, questionsIn } from './lib/chats.mjs';
+import { loadChats, saveChats, putChat, renameChat, dropChat, newChatId, chatGroups, chatGist, chatMatches, questionsIn, chatText } from './lib/chats.mjs';
 
 const $ = id => document.getElementById(id);
 // A part drawn again only when what it shows has changed. A tab you come
@@ -2168,7 +2168,9 @@ async function peek(p, from, to, para, { back = false } = {}) {
   }
   const arts = articlesBetween(law, from, to);
   const keys = law.a.filter(a => a[0] === 'A').map(a => a[1]);
-  const body = arts.length ? arts.map(a => articleHtml(a, { names: state.names, self: selfOf(law), keys, p: law.p })).join('') : `<p class="lw-none">${W(`${law.n}沒有收錄${artLabel(from)}（可能已刪除或改號）`, `Article ${from} isn’t in this law (repealed or renumbered)`)}</p>`;
+  // (Its 章 and 節 over it, as the reader shows them.)
+  const heads = arts.length ? headingsOver(law, arts[0][1]).map(x => `<h2 class="lw-h d${x.depth}">${esc(x.t)}</h2>`).join('') : '';
+  const body = arts.length ? heads + arts.map(a => articleHtml(a, { names: state.names, self: selfOf(law), keys, p: law.p })).join('') : `<p class="lw-none">${W(`${law.n}沒有收錄${artLabel(from)}（可能已刪除或改號）`, `Article ${from} isn’t in this law (repealed or renumbered)`)}</p>`;
   const content = h('div', { class: 'lw-peek', html: body });
   const openFull = h('button', { class: 'q-btn block', type: 'button', text: W('打開整部法規', 'Open the whole law'), onclick: () => (trail.current?.close(), go(`law=${p}&a=${from}`)) });
   const lead = trail.length + (back ? 0 : 1) > 1 ? h('button', { class: 'lw-back', type: 'button', 'aria-label': W('上一條', 'Back'), html: ICON.back, onclick: () => { const prev = trail.back(); if (prev) peek(...prev, { back: true }); } }) : null;
@@ -2286,6 +2288,7 @@ function chatHistory() {
           redraw();
           menu.close();
         } }, [h('i', { html: MENU_ICON.edit }), h('input', { name: 't', value: c.t, maxlength: '60', enterkeyhint: 'done', 'aria-label': W('對話名稱', 'Chat name') }), h('button', { type: 'submit', text: W('改名', 'Rename') })]),
+        h('button', { class: 'lw-menu-row', type: 'button', html: `<i>${kitUI.icons.share}</i><span>${W('分享對話', 'Share chat')}</span>`, onclick: () => (menu.close(), shareChat(c)) }),
         h('button', { class: 'lw-menu-row warn', type: 'button', html: `<i>${MENU_ICON.trash}</i><span>${W('刪除', 'Delete')}</span>`, onclick: () => (menu.close(), drop(c)) })
       ]) });
       return;
@@ -2300,6 +2303,23 @@ function chatHistory() {
       toast(W('已刪除全部對話', 'All chats deleted'));
     }
   });
+}
+
+// A chat as text, through the phone's own share sheet (else copied): the only
+// way it leaves the phone, and only when its reader sends it.
+async function shareChat(c) {
+  const text = chatText(c, en);
+  try {
+    if (navigator.share) return void (await navigator.share({ title: c.t, text }));
+  } catch (e) {
+    if (e?.name === 'AbortError') return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(W('已複製對話', 'Chat copied'));
+  } catch {
+    toast(W('無法複製', 'Couldn’t copy'));
+  }
 }
 
 // The reader's city for 地方法規 (a city's rules bind only who lives there):

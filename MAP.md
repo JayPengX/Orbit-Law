@@ -25,6 +25,7 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
 - 10-31 Rulings get an AI of their own, like an article's 白話解釋 ("We need AI tool for rulings as well"): what it decided, why, who it affects, and questions about it, from the ruling's own paragraphs only, each point citing them; not legal advice. A ruling reads like the rest of the app: no justified, letter-spaced text, inside its card's padding.
 - 11-03 首頁 says what the app does at a glance (one field: search or ask).
 - 11-05 A tab you come back to stays as you left it; 立法's pages tapped elsewhere open as a sheet over that screen; the 我的 badge counts only what you follow, never laws only looked at.
+- 12-07 One way (Core DESIGN.md §12): what a sheet links to opens over it and ✕ is back on it (a bill from a 議程's sheet never closes the 議程); a law opened from 問法律 or a sheet is the reader itself in a sheet over where you are (`readOver`), never a jump to 法規, and never 最近看過 or 繼續閱讀: only a law read in 法規 is.
 - Rulings backfill runs 00:00–06:00 TW nightly; only `rulings.yml` writes that cache.
 - 11-10 Law brings every source in (Jay: "our goal is to have as least plain text and at least need open external source as possible, if we can format it and show it properly in app we do that"): whatever a source holds (a PDF, a council's page, a 議事錄, a recording) is read at build or on the phone and shown formatted in the app (its parts, names, decisions, days), the original only as a fallback link; a raw text dump or a bare link out is the last resort, and a source that can't be brought in is named to Jay.
 - 11-10 議會 is 立法 too: all 22 councils and every 代表會, as useful as 立法院's pages (videos, formatting, filtering, results, schedules).
@@ -178,9 +179,11 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
   `j111-10` 111年憲判字第10號, else the 司法院 JID), a bill `#item=<term>-<law>`.
   Data files use the same: cites are `pcode:key` (`pcode` alone: the law as a whole).
   立法's own pages (`#item=`, `#who=`, `#budget=`, `#notice=`, `#meet=`) tapped
-  outside 立法 (我的, 首頁, a law) open as a sheet over that screen (`overHere`),
-  a bill and a 立委 alike (Jay 2026-11-05); from 立法 itself, or a shared link,
-  they open over 立法.
+  outside 立法 (我的, 首頁, a law), or in any sheet, open as a sheet over it
+  (`overHere`, `lib/stack.mjs opensOver`); from 立法's own lists, or a shared
+  link, they open over 立法. A law tapped in a sheet or 問法律 opens in a sheet
+  over it (`readOver`): the sheet holds `#panel-laws` while open and gives
+  法規's reader back, as it was, when it closes (`overReads`).
 - **A tab you come back to stays as you left it** (Jay 2026-11-05: tabs jumped
   up and flashed). The kit's tabBar shows a tab drawn before at once and the
   app draws it again once the pill lands; every tab's draw goes through
@@ -415,7 +418,7 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
 | `public/lib/foryou.mjs` | 首頁's 為你推薦 (the kit's engine) |
 | `public/lib/ask.mjs`, `chat.mjs`, `chats.mjs` | The proxy's `/law-ask` and `/law-chat`; saved chats |
 | `public/lib/contract.mjs`, `minutes.mjs`, `weekly.mjs` | 拍合約幫你看; 會議紀錄變表格; 這一週 (法案週報) |
-| `public/lib/view.mjs`, `stack.mjs`, `store.mjs` | Articles and timeline as HTML; the sheet trail; follows, bookmarks, recent (this device) |
+| `public/lib/view.mjs`, `stack.mjs`, `store.mjs` | Articles and timeline as HTML; what opens over where you are, laws read over it; follows, bookmarks, recent (this device) |
 | `public/lib/budget.mjs`, `history.mjs`, `reading.mjs` | A 總預算's money and cuts; 沿革 read as a timeline; 繼續閱讀 |
 | `public/lib/kinds.mjs`, `rule-doc.mjs` | Every kind of text (`KINDS`); a kept rule read into 條 or 點 |
 | `public/lib/player.mjs` | Every video and recording played (Safari's HLS or hls.js, the watchdog; hls.js takes over from an iPhone's player with no picture 10 s after play) |

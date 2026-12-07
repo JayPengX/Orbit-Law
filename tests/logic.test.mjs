@@ -356,30 +356,6 @@ test('預告: drafts naming one of our laws, agency from the title, kept for a t
   assert.ok(isOpen(n, '2026-11-14') && !isOpen(n, '2026-11-15'));
 });
 
-import { linkTrail } from '../public/lib/stack.mjs';
-test('peek trail: a replaced sheet closing late keeps the trail; back walks it; the last close ends it', () => {
-  const t = linkTrail();
-  const a = {}, b = {}, c = {};
-  assert.equal(t.show(a, ['B1', '14']), null);
-  assert.equal(t.show(b, ['B1', '15-1']), a);
-  t.closed(a); // the first sheet's close event, after the second opened
-  assert.equal(t.show(c, ['B1', '14']), b);
-  t.closed(b);
-  assert.equal(t.length, 3);
-  assert.deepEqual(t.back(), ['B1', '15-1']);
-  const b2 = {};
-  t.show(b2, ['B1', '15-1'], { back: true });
-  t.closed(c);
-  assert.deepEqual(t.back(), ['B1', '14']);
-  const a2 = {};
-  t.show(a2, ['B1', '14'], { back: true });
-  assert.equal(t.back(), null);
-  t.closed(b2); // not on screen: ignored
-  assert.equal(t.length, 1);
-  t.closed(a2);
-  assert.equal(t.length, 0);
-});
-
 import { noticeBefore } from '../public/lib/notices.mjs';
 test('預告 on the timeline: the latest draft before the round, within two years', () => {
   const ns = [{ id: 'a', from: '2025-01-10', t: 'x', gov: '經濟部' }, { id: 'b', from: '2025-06-01', t: 'y', gov: '經濟部' }, { id: 'c', from: '2026-01-01', t: 'z', gov: '經濟部' }];

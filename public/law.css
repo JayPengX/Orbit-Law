@@ -1702,6 +1702,63 @@ a.q-more.lw-out {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* The reader's papers, each a file: its mark, its name, how its reading went, its ×
+   (Jay 12-07: a file, never a line of scanned words); over a question it went with too. */
+.lw-atts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.lw-att {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 5px 6px 5px 10px;
+  border-radius: 12px;
+  background: var(--q-fill-3);
+  color: var(--q-label);
+  font: 600 13px/18px var(--q-font);
+}
+.lw-att > i {
+  flex: none;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  color: var(--q-indigo);
+}
+.lw-att > i svg {
+  width: 18px;
+  height: 18px;
+}
+.lw-att .lw-att-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lw-att small {
+  flex: none;
+  color: var(--q-label-2);
+  font-weight: 500;
+}
+.lw-att.failed small {
+  color: var(--q-red);
+}
+.lw-msg.me .lw-atts {
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+.lw-msg.me .lw-att {
+  padding-right: 10px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  color: inherit;
+}
+.lw-msg.me .lw-att > i {
+  color: inherit;
+}
 /* Each thing brought along a line: its words, its × (the articles; the reader's paper). */
 .lw-pin-row {
   display: flex;

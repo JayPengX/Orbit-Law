@@ -156,8 +156,6 @@ test('town: a 書面質詢 form read into who asked whom what, and the 公所’
 質詢 節電與財政效益..等。
 事項
 
-
-
      本市配合中央政策「水銀路燈落日計畫」
 說明 大幅度提高預算。
 新 竹 縣 竹 北 市 民 代 表 會 質 詢 答 覆

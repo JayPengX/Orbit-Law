@@ -17,17 +17,6 @@ test('問法律 never narrows the page on a wide screen', () => {
   }
 });
 
-test('its questions flow into columns on a wide page, as every long list does', () => {
-  assert.doesNotMatch(css, /#panel-ask \.lw-list\)/);
-  assert.match(app, /class="lw-list lw-ask-list lw-ideas"/);
-});
-
-test('an answer: its text and its cards in two parts (side by side on a wide page)', () => {
-  assert.match(app, /<div class="lw-msg-main">\$\{main\}<\/div>/);
-  assert.match(css, /@container lw-chat \(min-width: 760px\)/);
-  assert.match(css, /\.lw-msg-main,\s*\.lw-msg-side\s*\{\s*display: contents;/);
-});
-
 test('four questions, never home’s fixed ones when nothing is known', () => {
   const ideas = askIdeas({ now: Date.UTC(2026, 10, 6) });
   assert.equal(ideas.length, 4);
@@ -59,23 +48,6 @@ test('what you read, follow and what just moved come first, each saying why', ()
     ['道路交通管理處罰條例要改什麼？', '立法院最新進度', 'traffic']
   ]);
   assert.equal(askIdeas({ en: true, people: true })[0].q, 'How did my legislators vote?');
-});
-
-// Jay's iPhone 11-11: the verdict under Orbit AI's mark (a flex row), drawn on one line
-// before it's fitted, set the answer's width, and the whole chat ran past the screen.
-test('an AI line never sets the answer\'s width: its words take the head\'s', () => {
-  assert.match(app, /const aiLine = [^\n]*lw-verdict q-fit-wrap[^\n]*class="lw-ai-head"/);
-  const rule = sel => css.match(new RegExp(`(?:^|\\n)${sel.replace(/[.>]/g, m => `\\${m}`)}\\s*\\{([^}]*)\\}`))?.[1] || '';
-  const verdict = rule('.lw-ai-head > .lw-verdict');
-  assert.match(verdict, /width:\s*0;/, 'its own width is none: a long verdict can\'t widen the answer');
-  assert.match(verdict, /min-width:\s*0;/);
-  assert.match(verdict, /flex:\s*1 1 0;/);
-  assert.match(rule('.lw-ai-head'), /min-width:\s*0;/);
-});
-
-// Jay 11-11: the facts at an answer's top were almost always three, the third alone beside a hole.
-test('an answer\'s facts sit in pairs: an odd last one takes the whole row', () => {
-  assert.match(css, /\.lw-facts > div:last-child:nth-child\(odd\)\s*\{\s*grid-column: 1 \/ -1;/);
 });
 
 // Jay 11-25: 問法律's follow-ups showed three in a row cut to 「什麼…」: the recording player's

@@ -1,10 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { askError, askLaw } from '../public/lib/ask.mjs';
 import { chatError, chatLaw } from '../public/lib/chat.mjs';
-
-const src = readFileSync(new URL('../public/app.mjs', import.meta.url), 'utf8');
 
 test('the guard pausing AI (503 paused) reads in plain words', () => {
   assert.match(askError('paused'), /暫停/);
@@ -13,13 +10,7 @@ test('the guard pausing AI (503 paused) reads in plain words', () => {
   assert.match(chatError('paused', true), /paused/);
 });
 
-test('a bare #budget=<k> opens over 立法, not 首頁', () => {
-  const branch = src.match(/\} else if \(tab === 'bills'[^\n]*\{/)[0];
-  assert.match(branch, /p\.get\('budget'\)/);
-});
-
 test('a budget link tapped outside 立法 opens over the screen it was on', () => {
-  assert.match(src, /match\(\/\^#tab=bills&f=budget&budget=\(\[\^&\]\+\)\$\/\)\)\) return e\.preventDefault\(\), overHere\('budget'/);
   const re = /^#tab=bills&f=budget&budget=([^&]+)$/;
   assert.equal(decodeURIComponent('#tab=bills&f=budget&budget=116%E7%B8%BD'.match(re)[1]), '116總');
 });

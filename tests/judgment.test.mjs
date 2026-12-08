@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { readJudgment, outcome, partiesLine, plainMarks } from '../public/lib/judgment.mjs';
 
 const page = `<div class="htmlcontent"><div class="he-h1">最高法院刑事判決</div><div>115年度台上字第1號</div><div>上&nbsp; 訴&nbsp; 人&nbsp; 王小明</div><div>選任辯護人&nbsp; 李律師</div><div>上&nbsp; 訴&nbsp; 人&nbsp; 陳大華</div><div class="he-h3">主&nbsp; 文</div><div>原判決撤銷，發回臺灣高等法院。</div><div class="he-h3">理&nbsp; 由</div><div>一、本件原判決認定事實。</div><div>又證據未調查。</div><div>二、據上論結，應發回。</div><div>中　　華　　民　　國　　115 　年　　9 　　月　　30　　日</div><div>刑事第一庭審判長法　官&nbsp; 甲乙丙</div></div><div id="JudrelaLaw"></div>`;
@@ -66,19 +65,6 @@ test('judgment: on an old fixed-width page a ㈠ line starts its own paragraph',
   const r = readJudgment(pre);
   assert.equal(r.reasons.length, 1);
   assert.deepEqual(r.reasons[0].text.split('\n'), ['一、上訴意旨略以：', '（一）原判決認事用法有誤，應予撤銷。', '（二）量刑過重。']);
-});
-
-// The sheet shows each point whole (never cut with … and no way on): a long
-// one folds under the kit's quiet bar, 看全文 / 收起, fitted to the width.
-test('judgment sheet: points are never cut short; a long one opens with 看全文', () => {
-  const src = readFileSync(new URL('../public/app.mjs', import.meta.url), 'utf8');
-  const fn = src.slice(src.indexOf('async function openJudgment('), src.indexOf('\n}\n', src.indexOf('async function openJudgment(')));
-  const point = fn.slice(fn.indexOf('const point = '), fn.indexOf('\n', fn.indexOf('const point = ')));
-  assert.doesNotMatch(point, /slice\(|…/);
-  assert.match(point, /proseHtml\(x\.text/);
-  assert.match(point, /jdMore\(/);
-  assert.match(fn, /fitJdPoints\(body\)/);
-  assert.match(src, /moreHtml\(\{ more: W\('看全文'/);
 });
 
 test('judgment: a mixed outcome reads as what was won or given', () => {

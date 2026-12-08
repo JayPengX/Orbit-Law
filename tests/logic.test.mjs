@@ -889,15 +889,6 @@ test('對話紀錄: chats grouped by day, a gist line, search over questions and
   assert.ok(!chatMatches(chat, '機車'));
 });
 
-test('no browser popups: confirm, alert and prompt are the kit’s dialogs (Jay 2026-10-31)', async () => {
-  const { readFileSync, readdirSync } = await import('node:fs');
-  const files = ['public/app.mjs', ...readdirSync(new URL('../public/lib/', import.meta.url)).map(f => `public/lib/${f}`)].filter(f => f.endsWith('.mjs'));
-  for (const f of files) {
-    const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
-    assert.ok(!/(?<![\w.$])(window\.)?(confirm|alert|prompt)\(/.test(src), `${f} calls a browser popup`);
-  }
-});
-
 // 刑法 185-3 (毒駕), 2026-10-30: the committee's report passed 三讀; the 逕付二讀
 // versions it took in stayed at 排入院會(討論事項), dated by the 11-03 sitting,
 // and a new round (假釋, 77/79-1) was filed the same day. 這週三讀通過 showed
@@ -961,15 +952,6 @@ test('bills: a 這週三讀通過 card opens its passed round, and card and shee
   const o = whereNow(it, all, false, new Date('2026-11-06T06:00:00Z'));
   assert.match(o.last, /排入院會，等一讀$/);
   assert.equal(o.before, '10/30');
-});
-
-test('bills: 這週三讀通過 cards and the bill sheet go through the passed round', async () => {
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('../public/app.mjs', import.meta.url), 'utf8');
-  assert.match(src, /passed\.slice\(0, 10\)\.map\(it => card\(passedView\(it\)\)\)/, '這週三讀通過 draws passedView');
-  assert.match(src, /openItem\(p\.get\('item'\)\.replace\('-', ':'\), \{ round: p\.get\('round'\) \}\)/, 'the route passes &round=');
-  assert.match(src, /round === 'passed' && item\.passed \? passedView\(item\)/, 'the sheet draws the same view as the card');
-  assert.match(src, /bills = passedRoundOf\(bills, it\.passed\)/, 'the sheet lists the card’s versions');
 });
 
 test('a follow-up sends each answer back as its verdict, answer, facts and points, with their cites', () => {

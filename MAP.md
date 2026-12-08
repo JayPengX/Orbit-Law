@@ -99,7 +99,7 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
   and the next day), the newest amendment, the newest ruling; 繼續閱讀 as
   three rows (`resumeRows`: the kind's mark, the title, where you were and
   how far); the life situations as a compact list (`topicList`); then
-  what's new. Section heads' ways on are grey words. `tests/look.test.mjs` holds it.
+  what's new. Section heads' ways on are grey words.
 
 - **Every screen** (kit DESIGN §10): a phone upright is one column; with room
   for two (a phone on its side, a tablet, a computer) the page grows to 1180

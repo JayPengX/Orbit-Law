@@ -300,7 +300,8 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
 - **這一週** (你追蹤的法案週報, `lib/weekly.mjs`, `scripts/build-weekly.mjs`): each night
   the bills that moved and the laws amended in the last 7 days (staff tables left out)
   get one plain line each from the AI door (`law-weekly`, Haiku; a law by its changed
-  words, `artBits`), kept until the week passes, in `data/ai/weekly.json`; 我的's
+  words, `artBits`), kept until the week passes, in `data/ai/weekly.json` (a bill that only
+  states a goal gets '' once and is never asked again, `weekTodo`); 我的's
   這一週 (`weekOf`) lists what you follow among them with its line (in English, or
   before the night's build, the row's own words), 新 if new since you last looked;
   its head carries Orbit AI's mark (the kit's `sectionHtml` `{ ai: true }`) when a line shows.

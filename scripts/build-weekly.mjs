@@ -6,7 +6,7 @@
 // Writes data/ai/weekly.json: { built, lines: { <bill key> | <pcode@version>: line } }.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { prevJson } from './lib.mjs';
-import { weekPicks, weekInput, lawId, WEEK_BATCH } from '../public/lib/weekly.mjs';
+import { weekPicks, weekInput, weekTodo, keepLines, lawId, WEEK_BATCH } from '../public/lib/weekly.mjs';
 
 const data = new URL('../public/data/', import.meta.url).pathname;
 const KEY = process.env.LAW_BUILD_KEY || '';
@@ -23,7 +23,7 @@ const prev = (await prevJson('ai/weekly.json'))?.lines || {};
 const lines = Object.fromEntries(Object.entries(prev).filter(([id]) => ids.has(id)));
 const diffs = new Map();
 for (const c of picks.laws) diffs.set(c.p, await json(`diff/${c.p}.json`));
-const todo = weekInput(picks, diffs).filter(x => !lines[x.id]);
+const todo = weekTodo(weekInput(picks, diffs), lines);
 console.log(`weekly: ${picks.bills.length} bills, ${picks.laws.length} laws this week; ${Object.keys(lines).length} lines kept, ${todo.length} to write`);
 
 for (let i = 0; i < todo.length && budget > 0 && KEY; i += WEEK_BATCH, budget--) {
@@ -37,8 +37,7 @@ for (let i = 0; i < todo.length && budget > 0 && KEY; i += WEEK_BATCH, budget--)
     }
     if (!r.ok) throw new Error(out.error || `HTTP ${r.status}`);
     const got = out.out;
-    let n = 0;
-    for (const x of batch) if (typeof got?.[x.id] === 'string' && got[x.id]) ((lines[x.id] = got[x.id]), n++);
+    const n = keepLines(lines, batch, got);
     console.log(`weekly: ${n} of ${batch.length} lines written`);
   } catch (e) {
     console.warn(`weekly: a batch failed (${e.message}); it waits for the next build`);

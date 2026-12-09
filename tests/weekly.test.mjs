@@ -1,7 +1,7 @@
 // 你追蹤的法案週報 (lib/weekly.mjs): what moved this week, what the AI is given, what 我的 shows.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { weekSince, weekPicks, artBits, weekInput, weekOf, lawId } from '../public/lib/weekly.mjs';
+import { weekSince, weekPicks, artBits, weekInput, weekOf, lawId, weekTodo, keepLines } from '../public/lib/weekly.mjs';
 
 const NOW = Date.parse('2026-11-11T04:00:00Z'); // 12:00 in Taiwan
 const items = [
@@ -51,4 +51,17 @@ test('我的\'s 這一週: only what you follow, each with the night\'s line', (
   const rows = weekOf(mine, items, changes, weekly, NOW);
   assert.deepEqual(rows.map(x => [x.kind, x.line]), [['law', '酒駕吊照重考前要上課'], ['law', ''], ['bill', '特休沒休完可以留到明年']], 'a followed staff table still shows, with its own words');
   assert.deepEqual(weekOf(mine, items, changes, null, NOW).map(x => x.line), ['', '', '']);
+});
+
+test('a bill with nothing concrete yet is answered once, never asked again each night', () => {
+  const input = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const lines = {};
+  // (The AI's answer: a line for a, nothing concrete for b, c left out.)
+  assert.equal(keepLines(lines, input, { a: '特休可以累積到隔年', b: '' }), 1);
+  assert.deepEqual(lines, { a: '特休可以累積到隔年', b: '' });
+  // (The next night: only c is asked; b's '' is kept as the answer.)
+  assert.deepEqual(weekTodo(input, lines).map(x => x.id), ['c']);
+  // (And '' shows the row's own words, as before it was made.)
+  const w = weekOf({ items: { '11:1': true } }, items, { items: [] }, { lines: { '11:1': '' } }, NOW);
+  assert.ok(w.every(x => x.line === ''));
 });

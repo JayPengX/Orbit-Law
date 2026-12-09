@@ -83,6 +83,15 @@ export function weekInput({ bills = [], laws = [] }, diffs = new Map()) {
 
 // 這一週 on 我的: the followed bills that moved this week and the followed laws
 // amended this week, each with the night's line (or nothing: the row's own words stand).
+// What the night's build still asks for: an item with no kept line. A line kept as '' is the AI's own
+// answer that nothing concrete is said yet (only a goal): never asked again (12-09: the same bills went
+// to three models every night). keepLines: a batch's answer into the kept lines, '' included.
+export const weekTodo = (input, lines) => input.filter(x => !Object.hasOwn(lines, x.id));
+export function keepLines(lines, batch, got) {
+  let n = 0;
+  for (const x of batch) if (typeof got?.[x.id] === 'string') ((lines[x.id] = got[x.id]), (n += got[x.id] ? 1 : 0));
+  return n;
+}
 export function weekOf(mine, items, changes, weekly, now = Date.now()) {
   const { bills } = weekPicks(items, changes, now);
   const since = weekSince(now);

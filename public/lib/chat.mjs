@@ -312,3 +312,13 @@ export const EVERYDAY = [
   ['在網路上罵人會被告嗎？', 'Can I be sued for insulting someone online?', 'justice'],
   ['學校可以檢查學生的手機嗎？', 'Can a school search a student’s phone?', 'edu']
 ];
+
+// A paper's pages as the proxy takes them (附上文件, Orbit-Core law-ai.js law-doc-read): photos
+// up to `files`, all together under `bytes` once encoded; one PDF under `pdf` encoded.
+export const PAPER_MAX = { files: 8, bytes: 5_600_000, pdf: 5_500_000 };
+export async function fileBase64(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}

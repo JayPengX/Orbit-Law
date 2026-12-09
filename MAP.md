@@ -288,15 +288,11 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
   (`.lw-msg-side`) once the chat is 760 wide (`tests/ask-page.test.mjs`). 白話解釋 (`lib/ask.mjs`) is the proxy's live `/law-ask`
   on a law's latest amendment or a bill's 對照表. Both only on a tap, both
   through the Pass (`passFetch`), both reading this site's own files.
-- **拍合約幫你看** (`lib/contract.mjs`, `contractSheet`; `#tab=ask&contract=1`, home's
-  third way and 問法律's start): photos (`aiPicture`) or one PDF are read by the
-  proxy's `law-contract-read` into clauses, or pasted text is split by code
-  (`splitClauses`, `contractKind`); you pick your side (`sidesOf`, the paper's own
-  parties) and, for work, whether you're 18; `law-contract` (Sonnet, Sol behind it)
-  checks each clause against articles code picked for its kind and words; flags come
-  back 違法或無效 / 對你不公平 / 要注意 (`LEVELS`), each on its clause, citing
-  articles that open in the app, with what to ask for, then what the contract leaves
-  out. Only on a tap; nothing of the contract is kept.
+- **拍合約幫你看** (`contractAsk`; home's third way and 問法律's start; Jay 12-09: "merge
+  law-contract into general law AI"): 問法律 itself, the contract attached as any paper
+  (附上文件, `law-doc-read`) and the question put in the box (`contractQ`); 問法律 goes
+  through it clause by clause, each flag on an article (Orbit-Core `law-chat.js` `docText`).
+  Its own checker (clauses, sides, `law-contract`) is gone.
 - **這一週** (你追蹤的法案週報, `lib/weekly.mjs`, `scripts/build-weekly.mjs`): each night
   the bills that moved and the laws amended in the last 7 days (staff tables left out)
   get one plain line each from the AI door (`law-weekly`, Haiku; a law by its changed
@@ -418,7 +414,7 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
 | `public/lib/search.mjs`, `fulltext.mjs`, `find.mjs`, `topics.mjs` | Finding a law or article, full text, topics |
 | `public/lib/foryou.mjs` | 首頁's 為你推薦 (the kit's engine) |
 | `public/lib/ask.mjs`, `chat.mjs`, `chats.mjs` | The proxy's `/law-ask` and `/law-chat`; saved chats |
-| `public/lib/contract.mjs`, `minutes.mjs`, `weekly.mjs` | 拍合約幫你看; 會議紀錄變表格; 這一週 (法案週報) |
+| `public/lib/minutes.mjs`, `weekly.mjs` | 會議紀錄變表格; 這一週 (法案週報) |
 | `public/lib/view.mjs`, `stack.mjs`, `store.mjs` | Articles and timeline as HTML; what opens over where you are, laws read over it; follows, bookmarks, recent (this device) |
 | `public/lib/budget.mjs`, `history.mjs`, `reading.mjs` | A 總預算's money and cuts; 沿革 read as a timeline; 繼續閱讀 |
 | `public/lib/kinds.mjs`, `rule-doc.mjs` | Every kind of text (`KINDS`); a kept rule read into 條 or 點 |

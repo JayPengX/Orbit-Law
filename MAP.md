@@ -44,7 +44,7 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
   17:00 and 21:00 Taiwan time, on a push that changes a builder, and at 03:30 with the crawls'
   longer budgets; after `rulings.yml` reads more it builds without crawling (`crawl=0`: a part
   whose step fails, or isn't crawled, keeps its last copy). It keeps the built data in the
-  Actions cache (`law-data-<run>`, three newest) and starts `pages.yml`, which deploys on every
+  Actions cache (`law-data-<run>`, three newest) and starts `deploy.yml`, which deploys on every
   push and after each data build in a few minutes (`npm test`, the newest kept data,
   `stamp-version.mjs`, `pack-data.mjs`, published) and never crawls. Each build reads its last
   copy from the kept data first (`PREV_DIR`), the live site only for what's missing

@@ -1,7 +1,7 @@
 # Builds the law data, apart from the app's deploys: 全國法規資料庫 + 立法院's bulk files, then the
 # crawls that read hundreds of government sites a little more each run (councils, 代表會, their bill
 # PDFs, ministries' and cities' rules), court rulings from the store rulings.yml fills, 憲法法庭, notices.
-# The built public/data/ is kept in the Actions cache (law-data-<run>), then pages.yml is started: it
+# The built public/data/ is kept in the Actions cache (law-data-<run>), then deploy.yml is started: it
 # publishes the app with the newest kept data in a few minutes, and every code push does the same
 # without crawling. At 11:00, 17:00 and 21:00 Taiwan time (four crawls a day in all: the door and the
 # councils' sites are shared and polite), on a push that changes a builder, and at 03:30
@@ -299,7 +299,7 @@ jobs:
           path: public/data/local
           retention-days: 14
           if-no-files-found: ignore
-      # Kept for pages.yml (and the next build). Only the three newest copies stay: the cache's
+      # Kept for deploy.yml (and the next build). Only the three newest copies stay: the cache's
       # 10 GB also holds the rulings store and the builders' own caches.
       - name: Keep the data
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -313,7 +313,7 @@ jobs:
         run: |
           gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=law-data-&sort=created_at&direction=desc&per_page=100" --jq '.actions_caches[3:][] | .id' |
             while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" >/dev/null && echo "dropped $id"; done
-      - name: Publish it (pages.yml)
+      - name: Publish it (deploy.yml)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run pages.yml --ref main
+        run: gh workflow run deploy.yml --ref main

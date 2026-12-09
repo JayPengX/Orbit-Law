@@ -55,8 +55,7 @@ import { TOWN_SITES, sessionState, drivePlayer, drivePage, driveFile, paperFile 
 import { TOWN_YOUTUBE } from './lib/town-video.mjs';
 import { askBlocks, turnAt, clock, topicWords } from './lib/town-audio.mjs';
 import { paperParts, partItems } from './lib/town-paper.mjs';
-import { splitClauses, contractKind, sidesOf, prepClauses, cleanCheck, levelCounts, fileBase64, LEVELS, KIND_NAMES, CONTRACT_MAX } from './lib/contract.mjs';
-import { chatLaw, chatError, stageText, STARTERS, askIdeas, MAX_CHAT_Q, mineOf, CITIES, readCity, saveCity, citiesOf, answerText as chatAnswerText, answerCites, MAX_DOCS, docsPayload } from './lib/chat.mjs';
+import { chatLaw, chatError, stageText, STARTERS, askIdeas, MAX_CHAT_Q, mineOf, CITIES, readCity, saveCity, citiesOf, answerText as chatAnswerText, answerCites, MAX_DOCS, docsPayload, PAPER_MAX, fileBase64 } from './lib/chat.mjs';
 import { readLog, noteRead, lawPlace } from './lib/reading.mjs';
 import { forYou, lawItem as pickItem, COMMON } from './lib/foryou.mjs';
 import { parseHistory } from './lib/history.mjs';
@@ -330,8 +329,12 @@ async function route() {
       history.replaceState(history.state, '', '#tab=ask');
       ask(p.get('q'));
     }
-    // 拍合約幫你看 over 問法律 (#tab=ask&contract=1).
-    if (p.get('contract')) contractSheet();
+    // 拍合約幫你看 (#tab=ask&contract=1): 問法律 with the contract's question in the box (contractAsk).
+    if (p.get('contract')) {
+      history.replaceState(history.state, '', '#tab=ask');
+      const input = $('panel-ask')?.querySelector('.lw-ask-q');
+      if (input && !input.value.trim()) ((input.value = contractQ()), input.dispatchEvent(new Event('input')));
+    }
   } else if (tab === 'laws') {
     state.law = null;
     state.topic = TOPICS[p.get('topic')] ? p.get('topic') : '';
@@ -518,7 +521,7 @@ function findCard() {
   const ways = h('div', { class: 'nv-find-ways' }, [
     h('button', { class: 'nv-way q-press', type: 'button', onclick: () => (input.value.trim() ? findGo(input.value, 's') : go('tab=laws')) }, [h('i', { html: ICON_SEARCH }), W('搜尋法規', 'Search laws')]),
     h('button', { class: 'nv-way is-ask q-press', type: 'button', 'data-ai-tap': '', onclick: () => (input.value.trim() ? findGo(input.value, 'a') : go('tab=ask')) }, [h('i', { html: ICON_SPARK }), W('問法律', 'Ask the law')]),
-    h('button', { class: 'nv-way is-contract q-press', type: 'button', 'data-ai-tap': '', onclick: () => go('tab=ask&contract=1') }, [h('i', { html: ICON_SPARK }), W('拍合約幫你看', 'Check a contract')])
+    h('button', { class: 'nv-way is-contract q-press', type: 'button', 'data-ai-tap': '', onclick: () => contractAsk() }, [h('i', { html: ICON_SPARK }), W('拍合約幫你看', 'Check a contract')])
   ]);
   // (With no Orbit AI on the account the card says only what it still does: kit .q-no-ai / [data-ai-tap].)
   const both = (ai, none) => [h('span', { 'data-ai-tap': '', text: ai }), h('span', { class: 'q-no-ai', text: none })];
@@ -2435,6 +2438,7 @@ function drawAsk() {
       if (dx) ((chat.docs = chat.docs.filter(d => d.id !== dx.dataset.doc)), drawPin());
       if (e.target.closest('.lw-new')) newChat();
       if (e.target.closest('.lw-city')) citySheet();
+      if (e.target.closest('.lw-contract-go')) contractAsk();
       const v = e.target.closest('[data-vote-id]');
       if (v) votesData().then(d => voteSheet(d.votes.findIndex(x => x[0] === v.dataset.voteId)), () => {});
       // An answer's council bill, councillor, council or 代表會: opened as the 議會 page opens them.
@@ -2473,7 +2477,7 @@ function drawChat() {
     // as its own row with what it means under it, then the note (Jay 2026-10-27: grey slabs and a loose row read "so ugly").
     const cityName = city ? (en ? cityEn(city) : city) : readCity() === '' ? W('不查', 'None') : W('未設定', 'Not set');
     out.innerHTML = `<div class="lw-ask-empty"><span class="lw-orb">${ICON_SPARK}</span><strong>${W('說你遇到的事，問什麼都行', 'Tell what happened, or ask anything')}</strong><p>${W('會引用條文、判決、立法院和議會的資料回答', 'Answered from the laws, rulings, the legislature and councils, cited')}</p></div>` +
-      `<div class="lw-list lw-ask-list lw-contract-entry" data-ai-tap><a class="lw-row" href="#tab=ask&amp;contract=1"><span class="lw-orb sm">${ICON_SPARK}</span><span class="lw-row-text"><span class="lw-row-name">${W('拍合約幫你看', 'Check a contract')}</span><small>${W('租約、打工契約、切結書：逐條對照法律', 'A lease, a job, a pledge: each clause against the law')}</small></span>${CHEVRON}</a></div>` +
+      `<div class="lw-list lw-ask-list lw-contract-entry" data-ai-tap><button type="button" class="lw-row lw-contract-go"><span class="lw-orb sm">${ICON_SPARK}</span><span class="lw-row-text"><span class="lw-row-name">${W('拍合約幫你看', 'Check a contract')}</span><small>${W('租約、打工契約、切結書：逐條對照法律', 'A lease, a job, a pledge: each clause against the law')}</small></span>${CHEVRON}</button></div>` +
       `<p class="lw-list-cap lw-ask-cap">${W('從這裡問起', 'Start here')}</p><div class="lw-list lw-ask-list lw-ideas">${ideasHtml()}</div>` +
       againHtml() +
       `<div class="lw-list lw-ask-list lw-city-list"><button type="button" class="lw-row lw-city">${topicTile('home', 'sm')}<span class="lw-row-text"><span class="lw-row-name">${W('地方法規', 'Local rules')}</span></span><b class="lw-row-val${city ? '' : ' off'}">${esc(cityName)}</b>${CHEVRON}</button></div>` +
@@ -2483,19 +2487,14 @@ function drawChat() {
   out.innerHTML = chat.turns.map(turnHtml).join('') + (chat.busy ? '' : `<button type="button" class="lw-new">${W('開始新對話', 'New chat')}</button>`);
 }
 
-// ---- 拍合約幫你看 -------------------------------------------------------------------------
-// A contract's photos, a PDF or its pasted words read into clauses (AI, a tap;
-// pasted words: code), the reader's side picked from the paper's own parties
-// (code), then each clause read against the law (AI, a tap): what breaks it,
-// what's unfair, what to watch, each with the articles it rests on, opened in
-// the app. Nothing is kept: the pictures go to the proxy for this read only.
-// A paper's pages as the proxy takes them (拍合約 and 附上文件 alike): one PDF, or photos made smaller
+// ---- 附上文件 ------------------------------------------------------------------------------
+// A paper's pages as the proxy takes them: one PDF, or photos made smaller
 // till they fit; { sent } or { error } said to the reader.
 async function paperFiles(ai, files) {
   const pdf = files.find(f => f.type === 'application/pdf');
   let sent = [];
   if (pdf) {
-    if (pdf.size > (CONTRACT_MAX.pdf * 3) / 4) return { error: W('PDF 太大了（最多約 4 MB），改拍照試試。', 'That PDF is too big (about 4 MB at most); try photos.') };
+    if (pdf.size > (PAPER_MAX.pdf * 3) / 4) return { error: W('PDF 太大了（最多約 4 MB），改拍照試試。', 'That PDF is too big (about 4 MB at most); try photos.') };
     sent = [{ mime_type: 'application/pdf', data: await fileBase64(pdf) }];
   } else {
     for (const f of files) {
@@ -2503,7 +2502,7 @@ async function paperFiles(ai, files) {
       if (pic) sent.push(pic);
     }
     // (Over the size the proxy takes: smaller, once.)
-    if (sent.reduce((n, x) => n + x.data.length, 0) > CONTRACT_MAX.bytes) sent = (await Promise.all(files.map(f => ai.aiPicture(f, { side: 1400, quality: 0.7 })))).filter(Boolean);
+    if (sent.reduce((n, x) => n + x.data.length, 0) > PAPER_MAX.bytes) sent = (await Promise.all(files.map(f => ai.aiPicture(f, { side: 1400, quality: 0.7 })))).filter(Boolean);
   }
   return sent.length ? { sent } : { error: W('這張照片打不開，換一張試試。', 'That picture couldn’t be opened. Try another.') };
 }
@@ -2511,13 +2510,21 @@ async function paperFiles(ai, files) {
 // model), kept with this chat and sent with each question about it; never saved. Up to MAX_DOCS,
 // each a file chip; a question sent while one is still being read waits for it (Jay 12-07).
 const fileChip = (d, x = false) => `<span class="lw-att${d.state === 'failed' ? ' failed' : ''}"><i aria-hidden="true">${ICON_CONTRACT}</i><span class="lw-att-name">${esc(d.title || d.name)}</span>${x ? `<small>${d.state === 'reading' ? W('讀取中…', 'Reading…') : d.state === 'failed' ? W('讀不出來', 'Couldn’t read') : esc(W(`${d.text.length.toLocaleString()} 字`, `${d.text.length.toLocaleString()} chars`))}</small><button type="button" class="lw-doc-x" data-doc="${esc(d.id)}" aria-label="${W('移除', 'Remove')}">×</button>` : ''}</span>`;
+// 拍合約幫你看 is 問法律 with the contract attached (Jay 12-09: merged into the general law
+// AI): the paper read as any other (law-doc-read), the question put in the box; 問法律 goes through
+// it clause by clause, every flag on an article (Orbit-Core law-chat.js docText).
+const contractQ = () => W('幫我看這份合約：哪些條款違法、對我不公平或要注意？合約還缺了什麼？', 'Check this contract for me: which clauses break the law, are unfair to me or need care? What does it leave out?');
+function contractAsk() {
+  go('tab=ask&contract=1');
+  attachDoc();
+}
 async function attachDoc() {
   if (chat.busy) return;
   if (chat.docs.length >= MAX_DOCS) return toast(W(`最多附上 ${MAX_DOCS} 份文件`, `${MAX_DOCS} papers at most`));
   const ai = await import('#kit/ai.mjs').catch(() => null);
   if (!ai?.aiCall) return toast(W('這個功能需要更新 App，關掉重開一次。', 'Close and reopen the app to update it.'));
   const got = await ai.pickPicture?.({ camera: false, multiple: true, accept: 'image/*,application/pdf' });
-  const files = (Array.isArray(got) ? got : got ? [got] : []).slice(0, CONTRACT_MAX.files);
+  const files = (Array.isArray(got) ? got : got ? [got] : []).slice(0, PAPER_MAX.files);
   if (!files.length) return;
   const base = String(files[0].name || '').replace(/\.[a-z0-9]+$/i, '') || W('你的文件', 'Your paper');
   const doc = { id: `d${Date.now().toString(36)}${chat.docs.length}`, name: files.length > 1 ? W(`${base} 等 ${files.length} 張`, `${base} +${files.length - 1}`) : base, state: 'reading', title: '', text: '' };
@@ -2538,116 +2545,6 @@ async function attachDoc() {
       drawPin();
     }
   })();
-}
-let contractOpen = false;
-async function contractSheet() {
-  if (contractOpen) return;
-  contractOpen = true;
-  const body = h('div', { class: 'lw-contract' });
-  sheet({ title: W('拍合約幫你看', 'Check a contract'), closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', detent: 'large', body: [body], onClose: () => ((contractOpen = false), location.hash.includes('contract=') && history.replaceState(history.state, '', '#tab=ask')) });
-  const ai = await import('#kit/ai.mjs').catch(() => null);
-  const lang = en ? 'en' : 'zh';
-  const note = text => h('p', { class: 'lw-hint-sm', text });
-  const fail = (text, again = start) => body.replaceChildren(h('div', { class: 'lw-contract-fail' }, [h('p', { text }), h('button', { type: 'button', class: 'q-btn', text: W('再試一次', 'Try again'), onclick: again })]));
-  if (!ai?.aiCall) return fail(W('這個功能需要更新 App，關掉重開一次。', 'Close and reopen the app to update it.'), () => location.reload());
-  // While it's made: the kit's answer shape (aiAnswerWait), else the thinking line over cards the size of what comes.
-  const thinking = (text, rows = 3) =>
-    ai.aiAnswerWait?.({ text, rows }) ||
-    h('div', { class: 'lw-contract-wait', role: 'status' }, [ai.aiThinking ? ai.aiThinking(text) : h('p', { class: 'lw-hint-sm', text }), ...Array.from({ length: rows }, (_, i) => h('span', { class: 'q-skel lw-contract-skel', style: `--w:${[100, 86, 94][i % 3]}%` }))]);
-
-  function start() {
-    const shoot = h('button', { type: 'button', class: 'q-btn primary lw-contract-pick', 'data-ai-tap': '', html: `${ICON_CAMERA}<span>${W('拍照', 'Take photos')}</span>`, onclick: () => pick(true) });
-    const choose = h('button', { type: 'button', class: 'q-btn lw-contract-pick', 'data-ai-tap': '', html: `${ICON_CONTRACT}<span>${W('選照片或 PDF', 'Photos or a PDF')}</span>`, onclick: () => pick(false) });
-    const bar = ai.aiBar
-      ? ai.aiBar({ placeholder: W('或貼上合約全文', 'Or paste the contract'), label: W('合約全文', 'The contract'), max: CONTRACT_MAX.chars, onSend: t => pasted(t) })
-      : h('textarea', { class: 'lw-contract-paste' });
-    body.replaceChildren(
-      h('p', { class: 'lw-contract-lead', text: W('租約、打工契約、切結書、同意書：每一條對照法律，標出違法、對你不公平和要注意的地方，附上條文。', 'A lease, a job contract, a pledge: each clause read against Taiwan’s law, marking what breaks it, what’s unfair to you and what to watch, with the articles.') }),
-      h('div', { class: 'lw-contract-picks' }, [shoot, choose]),
-      bar,
-      note(W('一頁一張，最多 8 頁；照片只用來讀這份合約，不會保存，姓名、地址和證號會略去。AI 依條文檢查，不是法律意見。', 'One photo a page, up to 8. Photos are read for this check only and never kept; names, addresses and ID numbers are left out. AI checks against the articles; not legal advice.'))
-    );
-  }
-
-  async function pick(camera) {
-    const got = await ai.pickPicture?.({ camera, multiple: !camera, accept: camera ? 'image/*' : 'image/*,application/pdf' });
-    const files = (Array.isArray(got) ? got : got ? [got] : []).slice(0, CONTRACT_MAX.files);
-    if (!files.length) return;
-    body.replaceChildren(thinking(W('讀合約中…', 'Reading the contract…'), 4));
-    const { sent, error } = await paperFiles(ai, files);
-    if (error) return fail(error);
-    const r = await ai.aiCall('law-contract-read', { files: sent, lang }, { timeout: 75_000 });
-    if (r?.error || !r?.out) return fail(ai.aiSays(r?.error, r?.left));
-    if (r.out.kind === 'none' || !r.out.clauses?.length) return fail(W('看不出這是一份合約。換一張清楚、整頁的照片再試。', 'That doesn’t read as a contract. Try a clear photo of the whole page.'));
-    sides(r.out, true);
-  }
-
-  function pasted(t) {
-    const clauses = splitClauses(t);
-    if (!clauses.length || t.replace(/\s/g, '').length < 20) return toast(W('貼上整份合約再檢查', 'Paste the whole contract'));
-    sides({ kind: contractKind(t), title: '', parties: [], clauses }, false);
-  }
-
-  // Whose side: the paper's own parties as chips; then, for a job or a pledge, whether they're 18.
-  async function sides(read, byAi) {
-    const clauses = prepClauses(read.clauses);
-    const kind = read.kind || '';
-    const fold = h('details', { class: 'lw-contract-read' }, [
-      h('summary', { text: W(`讀到 ${clauses.length} 條${read.title ? `：${read.title}` : ''}`, `${clauses.length} clauses read${read.title ? `: ${read.title}` : ''}`) }),
-      h('ol', {}, clauses.map(c => h('li', { text: c.text })))
-    ]);
-    body.replaceChildren(fold, ...(byAi && ai.aiNote ? [ai.aiNote(W('AI 讀出的原文，點開可以對照', 'Read by AI: open it to compare'))] : []));
-    const list = sidesOf({ kind: kind || 'other', parties: read.parties });
-    const who = ai.askBox({ q: W('你是哪一方？', 'Which side are you?'), options: list.map(x => x.label) });
-    body.append(who.box);
-    const a = await who.answer;
-    const side = list.find(x => x.label === a.a) || { side: a.a, who: '' };
-    let minor = false;
-    if (kind !== 'rent') {
-      const age = ai.askBox({ q: W('你滿 18 歲了嗎？', 'Are you 18 or older?'), options: [W('滿 18 歲', '18 or older'), W('未滿 18 歲', 'Under 18')] });
-      body.append(age.box);
-      minor = (await age.answer).a === W('未滿 18 歲', 'Under 18');
-    }
-    check({ kind, title: read.title || '', clauses, side: side.side, who: side.who, minor });
-  }
-
-  async function check(input) {
-    const wait = thinking(W('逐條對照法律…（約 20 秒）', 'Reading each clause against the law… (about 20 s)'));
-    body.append(wait);
-    wait.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
-    const r = await ai.aiCall('law-contract', { ...input, lang }, { timeout: 110_000 });
-    wait.remove();
-    if (r?.error || !r?.out) return body.append(h('div', { class: 'lw-contract-fail' }, [h('p', { text: ai.aiSays(r?.error, r?.left) }), h('button', { type: 'button', class: 'q-btn', text: W('再試一次', 'Try again'), onclick: e => (e.currentTarget.parentNode.remove(), check(input)) })]));
-    result(cleanCheck(r.out, input.clauses), input);
-  }
-
-  function result(c, input) {
-    const counts = levelCounts(c.flags);
-    const chips = cites => cites.map(k => citeChip(...k.split(':'), c.laws[k]?.[0] || nameOf(k.split(':')[0]))).join('');
-    const label = i => {
-      const n = input.clauses[i - 1]?.n || '';
-      return n ? (/^第/.test(n) ? n : W(`第${n}條`, `Clause ${n}`)) : W(`第 ${i} 段`, `Part ${i}`);
-    };
-    const flag = f => `<div class="lw-block ${LEVELS[f.level].tone} lw-flag"><h4><span class="lw-tag ${LEVELS[f.level].tone === 'blue' ? 'indigo' : LEVELS[f.level].tone}">${esc(label(f.clause))}</span>${esc(f.what)}</h4>${f.why ? `<p>${esc(f.why)}</p>` : ''}${f.ask ? `<p class="lw-flag-ask"><b>${W('可以要求', 'Ask for')}</b>${esc(f.ask)}</p>` : ''}<details class="lw-flag-text"><summary>${W('原文', 'The clause')}</summary><p>${esc(input.clauses[f.clause - 1]?.text || '')}</p></details><div class="lw-cites">${chips(f.cites)}</div></div>`;
-    const kindName = KIND_NAMES[c.kind || input.kind]?.[en ? 1 : 0] || '';
-    const html =
-      aiLine(c.summary || (c.flags.length ? W(`有 ${c.flags.length} 條要注意`, `${c.flags.length} clauses to look at`) : W('沒有找到違法的條款', 'Nothing against these articles'))) +
-      `<div class="lw-facts">${Object.entries(LEVELS).map(([k, l]) => `<div class="lw-fact-${l.tone}"><small>${esc(en ? l.en : l.zh)}</small><b>${counts[k]}</b></div>`).join('')}</div>` +
-      Object.keys(LEVELS)
-        .filter(k => counts[k])
-        .map(k => `<h3 class="lw-contract-h">${esc(en ? LEVELS[k].en : LEVELS[k].zh)} ${counts[k]}</h3>${c.flags.filter(f => f.level === k).map(flag).join('')}`)
-        .join('') +
-      (c.missing.length ? `<h3 class="lw-contract-h">${W('合約沒寫到', 'Not in the contract')}</h3><div class="lw-block lw-flag"><ul class="lw-points">${c.missing.map(m => `<li>${esc(m.what)} ${chips(m.cites)}</li>`).join('')}</ul></div>` : '') +
-      `<p class="lw-hint-sm">${esc([kindName, input.side && W(`你是${input.side}`, `you: ${input.side}`), c.checked && W(`對照 ${c.checked} 條條文`, `${c.checked} articles read`)].filter(Boolean).join(' · '))}</p>` +
-      `<p class="lw-hint-sm">${W('AI 依條文檢查，不是法律意見；重要的合約可以先問法律扶助基金會（412-8518）。', 'AI checks against the articles; not legal advice. For an important contract, ask Legal Aid (412-8518).')}</p>`;
-    const out = h('div', { class: 'lw-contract-out', html });
-    out.append(h('button', { type: 'button', class: 'q-btn lw-contract-again', text: W('再看一份', 'Check another'), onclick: start }));
-    body.append(out);
-    out.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-    haptic?.();
-  }
-
-  start();
 }
 
 // 問法律's start: four questions worth asking now, each saying why it's here (lib/chat.mjs askIdeas:

@@ -4956,7 +4956,7 @@ button.lw-council-pick { margin-bottom: 8px; border-radius: var(--q-r-card); bac
 .lw-cbill > .lw-tag { flex: none; margin-top: 2px; }
 button.lw-person { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; }
 .lw-party small { margin-left: 4px; opacity: 0.75; font-size: 0.85em; }
-.lw-cbill-body .lw-item-name { font-size: var(--q-t-title3); line-height: 1.35; }
+.lw-cbill-body .lw-item-name { font-size: 20px; line-height: 1.35; }
 .lw-cbill-body .q-btn.block { margin-top: 16px; }
 .lw-cbill-body .lw-page-dl { margin-top: 14px; }
 .lw-cbill-body .lw-hint-sm { margin-top: 12px; }

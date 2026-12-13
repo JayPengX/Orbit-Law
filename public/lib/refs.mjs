@@ -5,6 +5,7 @@
 // A reference: { t: its text, law: pcode or '' (this law), from: key,
 // to: key (a range's end, else = from), para: 項 number or 0 }.
 // An in-article reference (前項, 第二項 alone) has from '' and only para.
+import { SHORT_NAMES as KIT_SHORT_NAMES } from '#kit/law-names.mjs';
 
 const DIGIT = { 零: 0, 〇: 0, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
 const UNIT = { 十: 10, 百: 100, 千: 1000 };
@@ -110,39 +111,8 @@ export function paragraphs(text) {
   return out;
 }
 
-// Short names people and laws use (the MOJ name is the official one).
-export const SHORT_NAMES = {
-  刑法: '中華民國刑法',
-  憲法: '中華民國憲法',
-  憲法增修條文: '中華民國憲法增修條文',
-  民訴: '民事訴訟法',
-  民訴法: '民事訴訟法',
-  刑訴: '刑事訴訟法',
-  刑訴法: '刑事訴訟法',
-  行訴法: '行政訴訟法',
-  行程法: '行政程序法',
-  勞基法: '勞動基準法',
-  個資法: '個人資料保護法',
-  公司法: '公司法',
-  證交法: '證券交易法',
-  道交條例: '道路交通管理處罰條例',
-  國賠法: '國家賠償法',
-  消保法: '消費者保護法',
-  著作權法: '著作權法',
-  強執法: '強制執行法',
-  家事法: '家事事件法',
-  所得稅法: '所得稅法',
-  兒少法: '兒童及少年福利與權益保障法',
-  性平法: '性別平等工作法',
-  社維法: '社會秩序維護法',
-  毒品條例: '毒品危害防制條例',
-  槍砲條例: '槍砲彈藥刀械管制條例',
-  洗錢法: '洗錢防制法',
-  政府採購法: '政府採購法',
-  採購法: '政府採購法',
-  大法官法: '憲法訴訟法',
-  憲訴法: '憲法訴訟法'
-};
+// Short names people and laws use (the MOJ name is the official one): the kit's, and the 簡稱 below.
+export const SHORT_NAMES = { ...KIT_SHORT_NAMES };
 
 // 簡稱 to show where a name sits beside other things (a chip, a title bar):
 // the ones courts, ministries and the news use, never made up. Full → short;

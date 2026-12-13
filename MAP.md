@@ -46,7 +46,7 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
   whose step fails, or isn't crawled, keeps its last copy). It keeps the built data in the
   Actions cache (`law-data-<run>`, three newest) and starts `deploy.yml`, which deploys on every
   push and after each data build in a few minutes (`npm test`, the newest kept data,
-  `stamp-version.mjs`, `pack-data.mjs`, published) and never crawls. Each build reads its last
+  the kit's `stamp-app.mjs`, `pack-data.mjs`, published) and never crawls. Each build reads its last
   copy from the kept data first (`PREV_DIR`), the live site only for what's missing
   (`scripts/lib.mjs`). The builders, in order: `build-data.mjs` (全國法規資料庫's bulk files →
   `index.json`, `law/<pcode>.json`, `en/<pcode>.json`, `changes.json` 修法追蹤 kept 120 days; the

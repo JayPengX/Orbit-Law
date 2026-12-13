@@ -4949,8 +4949,6 @@ a.lw-h-art {
 button.lw-council-pick { margin-bottom: 8px; border-radius: var(--q-r-card); background: var(--q-surface); }
 .lw-council-pick .lw-row-name { font-weight: 600; }
 .lw-council-facts .lw-stat b.q-fit { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.lw-cc-day { margin: 10px 0 4px; color: var(--q-label-2); font: 600 13px/18px var(--q-font); }
-.lw-cc-day:first-child { margin-top: 0; }
 .lw-cbill { align-items: flex-start; }
 .lw-cbill .lw-row-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; }
 .lw-cbill > .lw-tag { flex: none; margin-top: 2px; }
@@ -5079,7 +5077,6 @@ button.lw-meet {
 .lw-turn > b small { font: var(--q-t-caption); color: var(--q-label-2); }
 .lw-turn .lw-prose { margin-top: 4px; }
 .lw-turn-ask { padding-left: 10px; border-left: 3px solid var(--p, var(--q-fill-1)); }
-.lw-turn-chair .lw-prose { color: var(--q-label-2); }
 .lw-turn.lw-flash { margin-inline: -6px; padding-inline: 6px; border-radius: 8px; }
 .lw-turn-ask.lw-flash { margin-left: 0; padding-left: 10px; }
 button.lw-turn-cite { border: 0; cursor: pointer; }

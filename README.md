@@ -78,7 +78,7 @@ Taiwan's law from three linked sides: the laws to read, the courts' rulings on t
 ```
 GitHub Actions, every push and daily at 03:30 Taiwan time
   npm test → build-data → notices → ly → photos → budget → agency → local
-           → rulings → cons → news → stamp-version → Cloudflare
+           → rulings → cons → news → stamp-app   → Cloudflare
                                                       │
 phone ◄── static JSON, kept by the service worker ◄───┘
 ```

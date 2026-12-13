@@ -243,7 +243,6 @@ const lawAt = law => (en ? `${nameOf(law.p, law.n)} ` : shortName(law.n));
 const ICON_SPARK = kitUI.icons?.ai || '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c.5 3.8 2.2 6.4 6.6 7.4-4.4 1-6.1 3.6-6.6 7.4-.5-3.8-2.2-6.4-6.6-7.4 4.4-1 6.1-3.6 6.6-7.4zM19 15c.3 1.9 1.1 3 3 3.5-1.9.5-2.7 1.6-3 3.5-.3-1.9-1.1-3-3-3.5 1.9-.5 2.7-1.6 3-3.5z"/></svg>';
 // 拍合約幫你看's: a page with lines, a camera.
 const ICON_CONTRACT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
-const ICON_CAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const TABS = ['home', 'laws', 'rulings', 'bills', 'mine', 'ask'];
 const tabs = tabBar({
   tabs: [
@@ -2740,7 +2739,7 @@ function rulingRow(r, { sub = '', subHtml = '' } = {}) {
   const cons = isCons(id);
   const kind = kindOfId(id);
   const name = cons ? consName(r) : r[2] || caseNo(id);
-  const [zh, eng, tone] = cons ? ['', '', ''] : caseKind(id);
+  const [zh, eng] = cons ? ['', ''] : caseKind(id);
   // (A court's case number has no English: marked as Chinese inside an English line.)
   const no = cons ? esc(consLabel(id, en)) : zhIn(kind === 'low' ? `${courtLabel(id)} ${id.split(',').slice(1, 4).join('')}` : caseNo(id));
   const line = subHtml || (sub ? esc(sub) : [no, esc(shortDay(d))].filter(Boolean).join(' · '));
@@ -3863,7 +3862,7 @@ async function voteSheet(i) {
   const pass = y > n;
   const result = `<div class="lw-vote-result ${pass ? 'y' : 'n'}"><b>${pass ? W('通過', 'Passed') : W('未通過', 'Failed')}</b><span>${W(`贊成 ${y}・反對 ${n}${a ? `・棄權 ${a}` : ''}`, `${y} yes · ${n} no${a ? ` · ${a} abstain` : ''}`)}</span></div><span class="lw-vote-bar"><i class="y" style="width:${(y / all) * 100}%"></i><i class="n" style="width:${(n / all) * 100}%"></i><i class="a" style="width:${(a / all) * 100}%"></i></span>`;
   const body = h('div', { class: 'lw-vote-sheet', html: `${on ? `<div class="lw-cites lw-vote-on lead">${on}</div>` : bk ? `<div class="lw-cites lw-vote-on lead"><a class="lw-notice lw-vote-bill" href="#tab=bills&f=budget&budget=${esc(encodeURIComponent(bk))}"><b>${esc(topic || bk)}</b><small>${W('看這份預算：錢花在哪、刪了多少', 'See where the money goes and what was cut')}</small></a></div>` : topic ? `<p class="lw-vote-topic lead">${esc(topic)}</p>` : ''}<p class="lw-vote-subject">${esc(voteName(v))}</p>${w.zh ? `<p class="lw-vote-plain">${esc(en ? w.en : w.zh)}</p>` : ''}${result}${followed}<h4>${W('各黨怎麼投', 'By party')}</h4><div class="lw-pbars">${split}</div>${names}<p class="lw-vote-raw">${W('議事錄原文：', 'As recorded: ')}${esc(v[2])}</p>${rec ? `<p class="lw-hint-sm">${W('這次表決讀自院會的議事錄；公報刊出後會換成公報的紀錄。', 'Read from the sitting’s minutes; the Gazette’s record replaces it once printed.')}</p>` : ''}${url ? `<a class="q-more q-more-go lw-out" href="${esc(url)}" target="_blank" rel="noopener"><span>${rec ? W('院會議事錄', 'The sitting’s minutes') : W('立法院公報', 'In the Gazette')}</span><span class="q-more-chev" aria-hidden="true">›</span></a>` : ''}` });
-  const s = sheet({ title: W(`表決 · ${shortDay(v[1])}`, `Vote · ${shortDay(v[1])}`), closeLabel: W('關閉', 'Close'), body });
+  sheet({ title: W(`表決 · ${shortDay(v[1])}`, `Vote · ${shortDay(v[1])}`), closeLabel: W('關閉', 'Close'), body });
   body.addEventListener('click', e => {
     const b = e.target.closest('[data-who]');
     if (b?.dataset.who) overHere('who', b.dataset.who);

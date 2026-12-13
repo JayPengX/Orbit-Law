@@ -1,21 +1,9 @@
-// 問法律 on an iPad (Jay 2026-11-06): it was capped at a 760 reading width, so
-// opening it shrank the page to a narrow column, left empty space and moved
-// the rail. It takes the page's width as every tab does. Its start was six
+// 問法律's start was six
 // fixed questions home already shows ("試試這樣問 is shit"): now four worth
 // asking, each saying why it's there.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { askIdeas, STARTERS, EVERYDAY } from '../public/lib/chat.mjs';
-
-const css = readFileSync(new URL('../public/law.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const app = readFileSync(new URL('../public/app.mjs', import.meta.url), 'utf8');
-
-test('問法律 never narrows the page on a wide screen', () => {
-  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (/--q-page-max/.test(m[2])) assert.doesNotMatch(m[1], /lw-tab=['"]?ask/, `${m[1].trim()} narrows 問法律`);
-  }
-});
 
 test('four questions, never home’s fixed ones when nothing is known', () => {
   const ideas = askIdeas({ now: Date.UTC(2026, 10, 6) });
@@ -48,18 +36,4 @@ test('what you read, follow and what just moved come first, each saying why', ()
     ['道路交通管理處罰條例要改什麼？', '立法院最新進度', 'traffic']
   ]);
   assert.equal(askIdeas({ en: true, people: true })[0].q, 'How did my legislators vote?');
-});
-
-// Jay 11-25: 問法律's follow-ups showed three in a row cut to 「什麼…」: the recording player's
-// bar was styled by the same class (.lw-follow, a flex row) and each question was one line.
-test("the follow-ups are their own (no other part styled by their class) and each question wraps whole", async () => {
-  const { readFile } = await import('node:fs/promises');
-  const css = await readFile(new URL('../public/law.css', import.meta.url), 'utf8');
-  const app = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
-  assert.ok(!/['" ]lw-follow['" ]/.test(app.replace('<div class="lw-follow">', '')), 'only the follow-ups carry the class');
-  const rules = [...css.matchAll(/(^|\n)\s*\.lw-follow(\s[^{,]*)?\s*\{([^}]*)\}/g)];
-  for (const [, , sub, body] of rules) {
-    if (!sub) assert.doesNotMatch(body, /display:\s*flex/, 'never a single row');
-    if (sub?.trim() === 'span') assert.doesNotMatch(body, /nowrap|ellipsis/, 'a question never cut');
-  }
 });

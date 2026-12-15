@@ -4379,6 +4379,9 @@ a.q-more.lw-more-link { margin: 8px 0 16px; }
 }
 .lw-x-quote.open {
   display: block;
+  color: var(--q-label);
+  font: 400 17px/1.75 var(--q-font);
+  overflow-wrap: anywhere;
 }
 .lw-x {
   display: grid;
@@ -5442,3 +5445,9 @@ button.lw-track-head { width: 100%; box-sizing: border-box; margin: 0; border: 0
 .lw-composer.has-attach .lw-pin {
   padding-left: 10px;
 }
+
+/* Keep the source still while the explanation arrives. */
+@media (prefers-reduced-motion: no-preference) {
+  .lw-x-gist:not(:has(.q-skel)), .lw-x-part { animation: lw-answer 160ms ease-out; }
+}
+@keyframes lw-answer { from { opacity: 0; } }

@@ -240,8 +240,9 @@ html.q-kb #panel-ask::after {
   display: block;
   flex: 0 1 auto;
   min-width: 0;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 /* 這一週 (我的): the week's line read whole, its tag after it. */
 .lw-week .lw-row-meta {

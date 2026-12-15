@@ -515,7 +515,7 @@ let nvFind = null;
 let nvAsks = null;
 function findCard() {
   if (nvFind) return nvFind;
-  const input = h('input', { class: 'nv-find-input', type: 'search', enterkeyhint: 'search', autocomplete: 'off', placeholder: W('例：房東扣押金合理嗎？', 'e.g. Can my landlord keep my deposit?'), 'aria-label': W('搜尋或問法律', 'Search or ask') });
+  const input = h('input', { class: 'nv-find-input', type: 'search', enterkeyhint: 'search', autocomplete: 'off', placeholder: W('例：房東扣押金合理嗎？', 'e.g. Rental deposit'), 'aria-label': W('搜尋或問法律', 'Search or ask') });
   const form = h('form', { class: 'nv-find-field', role: 'search', onsubmit: e => (e.preventDefault(), findGo(input.value, 's')) }, [h('i', { class: 'nv-find-icon', html: ICON_SEARCH }), input]);
   const ways = h('div', { class: 'nv-find-ways' }, [
     h('button', { class: 'nv-way q-press', type: 'button', onclick: () => (input.value.trim() ? findGo(input.value, 's') : go('tab=laws')) }, [h('i', { html: ICON_SEARCH }), W('搜尋法規', 'Search laws')]),

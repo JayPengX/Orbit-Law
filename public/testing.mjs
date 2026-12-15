@@ -1,5 +1,5 @@
 // Orbit Law's own switches in the kit's 測試工具 (hidden until unlocked:
-// Orbit Pass › seven taps on 除錯紀錄). Each is read where it acts as
+// Orbit Pass › seven taps on 一般). Each is read where it acts as
 // globalThis.ORBIT_TEST?.flags?.<name>; they change only what is shown or
 // read, never what is saved or sent. The kit's clock and network switches
 // work here as everywhere.

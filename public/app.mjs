@@ -1553,7 +1553,7 @@ function articleMenu(k) {
 // line, what it says, why it's there, examples, the hard words, how it stands
 // today, what to read next), then questions on it, each answered under it.
 // `ks`: one article key, or a few (a linked range, up to 8: answered together).
-function explain(law, ks) {
+function explain(law, ks, inline = null) {
   ks = [].concat(ks).slice(0, 8);
   const one = ks.length === 1;
   const text = one ? law.a.find(a => a[0] === 'A' && a[1] === ks[0])?.[2] : '';
@@ -1565,7 +1565,10 @@ function explain(law, ks) {
   const form = h('form', { class: 'lw-composer in-sheet', onsubmit: e => (e.preventDefault(), input.value.trim() && ask(input.value)) }, [input, h('button', { class: 'lw-send', type: 'submit', 'aria-label': W('問', 'Ask'), html: ICON_SEND })]);
   const sugg = h('div', { class: 'lw-starters', html: [W('適用在誰身上？', 'Who does it apply to?'), W('違反會怎樣？', 'What if it’s broken?'), W('有什麼例外？', 'Any exceptions?')].map(t => `<button type="button" class="lw-starter">${esc(t)}</button>`).join(''), onclick: e => { const b = e.target.closest('button'); if (b) ask(b.textContent); } });
   const note = h('p', { class: 'lw-ask-note', text: W('AI 依條文和公開的背景知識整理，只是一般資訊，不是法律意見。', 'AI, from the text and well-known background. General information, not legal advice.') });
-  sheet({ title: `${lawAt(law)}${one ? artLabel(ks[0], en) : rangeLabel(ks[0], ks[ks.length - 1], en)}`, closeLabel: W('關閉', 'Close'), cls: 'lw-ask-sheet', body: [quote, out, qa, sugg, form, note].filter(Boolean) });
+  if (inline) {
+    inline.setAttribute('aria-live', 'polite');
+    inline.replaceChildren(out, qa, sugg, form, note);
+  } else sheet({ title: `${lawAt(law)}${one ? artLabel(ks[0], en) : rangeLabel(ks[0], ks[ks.length - 1], en)}`, closeLabel: W('關閉', 'Close'), cls: 'lw-ask-sheet', body: [quote, out, qa, sugg, form, note].filter(Boolean) });
   const chips = pt => (one ? '' : pt.cites.map(c => citeChip(law.p, c, '')).join(''));
   const part = (title, html) => (html ? `<section class="lw-x-part"><h3>${esc(title)}</h3>${html}</section>` : '');
   (async () => {
@@ -2238,8 +2241,17 @@ async function peek(p, from, to, para) {
   const title = `${law.n === state.law?.n ? '' : lawAt(law)}${from === to ? artLabel(from, en) : rangeLabel(from, to, en)}`;
   // 白話解釋 of what's shown: the article, or a range of up to 8 together.
   const live = arts.filter(a => !/^[（(]刪除[）)]$/.test(a[2].trim())).map(a => a[1]);
-  const explainBtn = live.length && live.length <= 8 ? h('button', { class: 'q-btn primary block lw-spark-btn', type: 'button', html: `${ICON_SPARK}<span>${live.length > 1 ? W(`白話解釋這 ${live.length} 條`, `Explain these ${live.length}`) : W('白話解釋', 'Explain in plain words')}</span>`, onclick: () => explain(law, live) }) : null;
-  sheet({ title, closeLabel: W('關閉', 'Close'), cls: 'lw-peek-sheet', body: [content, h('div', { class: 'lw-peek-foot' }, [explainBtn, openFull].filter(Boolean))] });
+  const detail = h('div', { class: 'lw-inline', hidden: true });
+  const expand = button => {
+    const panel = button.closest('dialog');
+    const y = panel.scrollTop;
+    detail.hidden = !detail.hidden;
+    button.setAttribute('aria-expanded', String(!detail.hidden));
+    if (!detail.hidden && !detail.childElementCount) explain(law, live, detail);
+    panel.scrollTop = y;
+  };
+  const explainBtn = live.length && live.length <= 8 ? h('button', { class: 'q-btn primary block lw-spark-btn', type: 'button', html: `${ICON_SPARK}<span>${live.length > 1 ? W(`白話解釋這 ${live.length} 條`, `Explain these ${live.length}`) : W('白話解釋', 'Explain in plain words')}</span>`, 'aria-expanded':'false', onclick: event => expand(event.currentTarget) }) : null;
+  sheet({ title, closeLabel: W('關閉', 'Close'), cls: 'lw-peek-sheet', body: [content, h('div', { class: 'lw-peek-foot' }, [explainBtn, detail, openFull].filter(Boolean))] });
   if (para) flash(content.querySelector(`[data-para="${para}"]`) || content);
 }
 

@@ -5465,3 +5465,16 @@ button.lw-track-head { width: 100%; box-sizing: border-box; margin: 0; border: 0
 }
 .lw-cite { text-underline-offset: .22em; }
 @media (min-width:900px) { .lw-prose .lw-rule { font-size: 18px; } }
+
+
+.lw-peek-sheet:has(.lw-spark-btn) { height:min(78dvh, 760px); }
+.lw-peek-sheet .lw-peek-foot { display:flex; flex-direction:column; gap:12px; }
+.lw-peek-sheet .lw-inline { width:100%; min-width:0; text-align:start; }
+.lw-peek-sheet .lw-spark-btn[aria-expanded=true] { background:var(--a-tint); color:var(--q-label); }
+.lw-inline .lw-x-gist { background:var(--a-tint); border-inline-start:3px solid var(--q-accent); padding:16px; border-radius:12px; }
+.lw-list.nv-resume > :first-child { background:linear-gradient(110deg,var(--a-tint),var(--q-surface)); box-shadow:var(--a-depth); border-radius:18px; }
+@media (min-width:960px) {
+ dialog.q-sheet.lw-peek-sheet:has(.lw-inline:not([hidden])) { --q-sheet-w:min(1040px,94vw); }
+ .lw-peek-sheet:has(.lw-inline:not([hidden])) .lw-peek { float:inline-start; width:48%; }
+ .lw-peek-sheet:has(.lw-inline:not([hidden])) .lw-peek-foot { margin-inline-start:51%; }
+}

@@ -515,7 +515,7 @@ let nvFind = null;
 let nvAsks = null;
 function findCard() {
   if (nvFind) return nvFind;
-  const input = h('input', { class: 'nv-find-input', type: 'search', enterkeyhint: 'search', autocomplete: 'off', placeholder: W('例：房東扣押金合理嗎？', 'e.g. Can my landlord keep my deposit?'), 'aria-label': W('搜尋或問法律', 'Search or ask') });
+  const input = h('input', { class: 'nv-find-input', type: 'search', enterkeyhint: 'search', autocomplete: 'off', placeholder: W('例：房東扣押金合理嗎？', 'e.g. Rental deposit'), 'aria-label': W('搜尋或問法律', 'Search or ask') });
   const form = h('form', { class: 'nv-find-field', role: 'search', onsubmit: e => (e.preventDefault(), findGo(input.value, 's')) }, [h('i', { class: 'nv-find-icon', html: ICON_SEARCH }), input]);
   const ways = h('div', { class: 'nv-find-ways' }, [
     h('button', { class: 'nv-way q-press', type: 'button', onclick: () => (input.value.trim() ? findGo(input.value, 's') : go('tab=laws')) }, [h('i', { html: ICON_SEARCH }), W('搜尋法規', 'Search laws')]),
@@ -581,8 +581,8 @@ function drawHome() {
   // (The first three are what's in view: what the engine learns a pass-over from.)
   feedback?.shown('law', picks.slice(0, 3).map(r => pickItem(r, rowTopic)));
   paint(rest, cols([
-    [section(W('最新動態', 'What’s moving'), pulseHtml()), 0],
     [section(W('繼續閱讀', 'Continue reading'), resumeRows() || (recent.length ? list(recent.slice(0, 3).map(r => lawItem(r))) : ''), { more: W('我的', 'Mine'), moreHref: '#tab=mine' }), 0],
+    [section(W('最新動態', 'What’s moving'), pulseHtml()), 0],
     [section(W('依生活情境找', 'By life situation'), state.rows.length ? topicList() : ''), 0],
     [section(W('立法院這週', 'Legislature this week'), bills, { more: W('全部', 'All'), moreHref: '#tab=bills' }), 1],
     [section(W('剛修正的法律', 'Just amended'), list(amended.map(c => lawItem(state.byCode.get(c.p), changeText(c, true), freshTag(c)))), { more: W('更多', 'More'), moreHref: '#tab=laws' }), 1],
@@ -1558,7 +1558,7 @@ function explain(law, ks) {
   const one = ks.length === 1;
   const text = one ? law.a.find(a => a[0] === 'A' && a[1] === ks[0])?.[2] : '';
   // The article itself, folded to three lines (a tap: all of it).
-  const quote = text ? h('button', { type: 'button', class: 'lw-x-quote', text: String(text).replace(/\s*\n\s*/g, ' '), onclick: e => e.currentTarget.classList.toggle('open') }) : null;
+  const quote = text ? h('button', { type: 'button', class: 'lw-x-quote open', 'aria-expanded': 'true', text: String(text).replace(/\s*\n\s*/g, ' '), onclick: e => e.currentTarget.setAttribute('aria-expanded', String(e.currentTarget.classList.toggle('open'))) }) : null;
   const out = h('div', { class: 'lw-x', html: `<div class="lw-x-gist"><span class="lw-x-label">${ICON_SPARK}${W('白話', 'In plain words')}</span><span class="q-skel lw-x-skel"></span><span class="q-skel lw-x-skel short"></span></div><span class="q-skel lw-x-skel tall"></span><span class="q-skel lw-x-skel tall"></span>` });
   const qa = h('div', { class: 'lw-x-qa' });
   const input = h('input', { type: 'text', class: 'lw-ask-q', maxlength: String(MAX_Q), enterkeyhint: 'send', placeholder: one ? W('再問這一條…', 'Ask more about it…') : W('再問這幾條…', 'Ask more about them…') });

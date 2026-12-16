@@ -5452,3 +5452,16 @@ button.lw-track-head { width: 100%; box-sizing: border-box; margin: 0; border: 0
   .lw-x-gist:not(:has(.q-skel)), .lw-x-part { animation: lw-answer 160ms ease-out; }
 }
 @keyframes lw-answer { from { opacity: 0; } }
+
+/* Adaptive */
+
+.lw-prose { max-inline-size: 68ch; margin-inline: auto; text-wrap: pretty; }
+.lw-prose .lw-rule { line-height: 1.82; }
+.lw-prose .lw-rule + .lw-rule { margin-block-start: 12px; }
+.lw-rule-h { scroll-margin-top: 88px; }
+.lw-find-card.lw-find-hero {
+  background: linear-gradient(145deg,color-mix(in srgb,var(--t,var(--q-accent)) 13%,var(--q-surface)),var(--q-surface));
+  box-shadow: var(--a-depth); border-radius: 20px;
+}
+.lw-cite { text-underline-offset: .22em; }
+@media (min-width:900px) { .lw-prose .lw-rule { font-size: 18px; } }

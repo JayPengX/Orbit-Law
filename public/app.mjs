@@ -517,16 +517,18 @@ function findCard() {
   if (nvFind) return nvFind;
   const input = h('input', { class: 'nv-find-input', type: 'search', enterkeyhint: 'search', autocomplete: 'off', placeholder: W('例：房東扣押金合理嗎？', 'e.g. Rental deposit'), 'aria-label': W('搜尋或問法律', 'Search or ask') });
   const form = h('form', { class: 'nv-find-field', role: 'search', onsubmit: e => (e.preventDefault(), findGo(input.value, 's')) }, [h('i', { class: 'nv-find-icon', html: ICON_SEARCH }), input]);
+  // (Three ways in, one row of equal tiles: 問法律 the main one, white on the app's colour.)
+  const way = (cls, icon, label, onclick, ai) => h('button', { class: `nv-way ${cls} q-press`, type: 'button', ...(ai ? { 'data-ai-tap': '' } : {}), onclick }, [h('i', { html: icon }), h('span', { text: label })]);
   const ways = h('div', { class: 'nv-find-ways' }, [
-    h('button', { class: 'nv-way q-press', type: 'button', onclick: () => (input.value.trim() ? findGo(input.value, 's') : go('tab=laws')) }, [h('i', { html: ICON_SEARCH }), W('搜尋法規', 'Search laws')]),
-    h('button', { class: 'nv-way is-ask q-press', type: 'button', 'data-ai-tap': '', onclick: () => (input.value.trim() ? findGo(input.value, 'a') : go('tab=ask')) }, [h('i', { html: ICON_SPARK }), W('問法律', 'Ask the law')]),
-    h('button', { class: 'nv-way is-contract q-press', type: 'button', 'data-ai-tap': '', onclick: () => contractAsk() }, [h('i', { html: ICON_SPARK }), W('拍合約幫你看', 'Check a contract')])
+    way('is-ask', ICON_SPARK, W('問法律', 'Ask'), () => (input.value.trim() ? findGo(input.value, 'a') : go('tab=ask')), true),
+    way('is-search', ICON_SEARCH, W('搜尋法規', 'Search'), () => (input.value.trim() ? findGo(input.value, 's') : go('tab=laws'))),
+    way('is-contract', ICON_CONTRACT, W('看合約', 'Contract'), () => contractAsk(), true)
   ]);
   // (With no Orbit AI on the account the card says only what it still does: kit .q-no-ai / [data-ai-tap].)
   const both = (ai, none) => [h('span', { 'data-ai-tap': '', text: ai }), h('span', { class: 'q-no-ai', text: none })];
   const head = h('div', { class: 'nv-find-head' }, [h('b', { class: 'nv-find-title' }, both(W('有法律問題？用白話問', 'A legal question? Just ask'), W('找法規、判決、立法', 'Laws, rulings, bills'))), h('small', { class: 'nv-find-sub' }, both(W('答案都附上條文，也能直接查法規、判決', 'Answers cite the law. Or look it up yourself.'), W('直接搜尋法規、判決和立法院的議案', 'Search the laws, rulings and bills in the legislature')))]);
   nvAsks = h('div', { class: 'nv-asks' });
-  return (nvFind = h('section', { class: 'q-card nv-find' }, [head, form, ways, nvAsks]));
+  return (nvFind = h('section', { class: 'nv-find' }, [head, form, ways]));
 }
 // Three questions under the field: what you searched or asked last (a tap:
 // again), the everyday questions filling the rest. Always three: a row each
@@ -546,7 +548,7 @@ function asksHtml() {
 function topicList() {
   const counts = {};
   for (const r of state.rows) if (r[2] !== '命令' && !r[5]) counts[rowTopic(r)] = (counts[rowTopic(r)] || 0) + 1;
-  return `<div class="nv-topics">${Object.keys(TOPICS).map(id => `<a class="nv-topic" href="#tab=laws&amp;topic=${id}" style="--t:${TOPICS[id].color}"><i></i><span>${esc(topicName(id, en))}</span><small>${counts[id] || ''}</small></a>`).join('')}</div>`;
+  return `<div class="nv-topics">${Object.keys(TOPICS).map(id => `<a class="nv-topic" href="#tab=laws&amp;topic=${id}" style="--t:${TOPICS[id].color}">${topicTile(id, 'sm')}<span>${esc(topicName(id, en))}</span><small>${counts[id] || ''}</small></a>`).join('')}</div>`;
 }
 // 最新動態: the law moving now, one row a side: 立法院 today (filled once its
 // agenda is read, its place held), the newest amendment, the newest ruling.
@@ -570,7 +572,7 @@ function drawHome() {
   if (state.noIndex) return void paint(panel, emptyNote(W('法規資料讀不到', 'The laws couldn’t be loaded'), W('請連上網路再打開一次。', 'Connect and open again.'), ''));
   const card = findCard();
   let rest = panel.querySelector(':scope > .nv-rest');
-  if (!rest || card.parentNode !== panel) panel.replaceChildren(card, (rest = h('div', { class: 'nv-rest' })));
+  if (!rest || card.parentNode !== panel) panel.replaceChildren(card, nvAsks, (rest = h('div', { class: 'nv-rest' })));
   paint(nvAsks, asksHtml());
   const items = state.items.filter(it => !it.dropped && it.u);
   const moved = [...items].sort((a, b) => (a.u < b.u ? 1 : a.u > b.u ? -1 : b.stage - a.stage)).slice(0, 10);

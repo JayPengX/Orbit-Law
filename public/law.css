@@ -5460,7 +5460,7 @@ button.lw-track-head { width: 100%; box-sizing: border-box; margin: 0; border: 0
 .lw-prose .lw-rule + .lw-rule { margin-block-start: 12px; }
 .lw-rule-h { scroll-margin-top: 88px; }
 .lw-find-card.lw-find-hero {
-  background: linear-gradient(145deg,color-mix(in srgb,var(--t,var(--q-accent)) 13%,var(--q-surface)),var(--q-surface));
+  background: var(--q-surface);
   box-shadow: var(--a-depth); border-radius: 20px;
 }
 .lw-cite { text-underline-offset: .22em; }
@@ -5472,7 +5472,7 @@ button.lw-track-head { width: 100%; box-sizing: border-box; margin: 0; border: 0
 .lw-peek-sheet .lw-inline { width:100%; min-width:0; text-align:start; }
 .lw-peek-sheet .lw-spark-btn[aria-expanded=true] { background:var(--a-tint); color:var(--q-label); }
 .lw-inline .lw-x-gist { background:var(--a-tint); border-inline-start:3px solid var(--q-accent); padding:16px; border-radius:12px; }
-.lw-list.nv-resume > :first-child { background:linear-gradient(110deg,var(--a-tint),var(--q-surface)); box-shadow:var(--a-depth); border-radius:18px; }
+.lw-list.nv-resume > :first-child { background:var(--q-surface); box-shadow:var(--a-depth); border-radius:18px; }
 @media (min-width:960px) {
  dialog.q-sheet.lw-peek-sheet:has(.lw-inline:not([hidden])) { --q-sheet-w:min(1040px,94vw); }
  .lw-peek-sheet:has(.lw-inline:not([hidden])) .lw-peek { float:inline-start; width:48%; }

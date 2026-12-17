@@ -5478,3 +5478,6 @@ button.lw-track-head { width: 100%; box-sizing: border-box; margin: 0; border: 0
  .lw-peek-sheet:has(.lw-inline:not([hidden])) .lw-peek { float:inline-start; width:48%; }
  .lw-peek-sheet:has(.lw-inline:not([hidden])) .lw-peek-foot { margin-inline-start:51%; }
 }
+
+/* Adaptive: 拍合約幫你看 a filled key like 搜尋法規 beside it, never the one outlined button. */
+html[data-app][data-look] .nv-way.is-contract { min-height: 44px; background: var(--q-fill-3); box-shadow: none; color: var(--q-label); }

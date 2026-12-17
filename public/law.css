@@ -5452,3 +5452,43 @@ button.lw-track-head { width: 100%; box-sizing: border-box; margin: 0; border: 0
   .lw-x-gist:not(:has(.q-skel)), .lw-x-part { animation: lw-answer 160ms ease-out; }
 }
 @keyframes lw-answer { from { opacity: 0; } }
+
+/* Adaptive */
+
+.lw-prose { max-inline-size: 68ch; margin-inline: auto; text-wrap: pretty; }
+.lw-prose .lw-rule { line-height: 1.82; }
+.lw-prose .lw-rule + .lw-rule { margin-block-start: 12px; }
+.lw-rule-h { scroll-margin-top: 88px; }
+.lw-find-card.lw-find-hero {
+  background: var(--q-surface);
+  box-shadow: var(--a-depth); border-radius: 20px;
+}
+.lw-cite { text-underline-offset: .22em; }
+@media (min-width:900px) { .lw-prose .lw-rule { font-size: 18px; } }
+
+
+.lw-peek-sheet:has(.lw-spark-btn) { height:min(78dvh, 760px); }
+.lw-peek-sheet .lw-peek-foot { display:flex; flex-direction:column; gap:12px; }
+.lw-peek-sheet .lw-inline { width:100%; min-width:0; text-align:start; }
+.lw-peek-sheet .lw-spark-btn[aria-expanded=true] { background:var(--a-tint); color:var(--q-label); }
+.lw-inline .lw-x-gist { background:var(--a-tint); border-inline-start:3px solid var(--q-accent); padding:16px; border-radius:12px; }
+.lw-list.nv-resume > :first-child { background:var(--q-surface); box-shadow:var(--a-depth); border-radius:18px; }
+@media (min-width:960px) {
+ dialog.q-sheet.lw-peek-sheet:has(.lw-inline:not([hidden])) { --q-sheet-w:min(1040px,94vw); }
+ .lw-peek-sheet:has(.lw-inline:not([hidden])) .lw-peek { float:inline-start; width:48%; }
+ .lw-peek-sheet:has(.lw-inline:not([hidden])) .lw-peek-foot { margin-inline-start:51%; }
+}
+
+/* Adaptive: 拍合約幫你看 a filled key like 搜尋法規 beside it, never the one outlined button. */
+html[data-app][data-look] .nv-way.is-contract { min-height: 44px; background: var(--q-fill-3); box-shadow: none; color: var(--q-label); }
+/* Adaptive: no edge stripes (Jay 12-17). 依生活情境找's rows lose their colour bar; a 為你推薦
+   cover is one solid block in its topic's colour, white over it, not graphite with a band on top. */
+html[data-app][data-look] .nv-topic i { display: none; }
+html[data-app][data-look][data-look] .lw-cover-art {
+  border-radius: var(--q-r-card, 18px);
+  background: color-mix(in oklab, var(--t) 82%, #000);
+  box-shadow: none;
+  color: #fff;
+}
+html[data-app][data-look][data-look] .lw-cover-art svg { color: #fff; }
+html[data-app][data-look] .lw-cover-art small { color: rgba(255, 255, 255, 0.82); }

@@ -5481,3 +5481,14 @@ button.lw-track-head { width: 100%; box-sizing: border-box; margin: 0; border: 0
 
 /* Adaptive: 拍合約幫你看 a filled key like 搜尋法規 beside it, never the one outlined button. */
 html[data-app][data-look] .nv-way.is-contract { min-height: 44px; background: var(--q-fill-3); box-shadow: none; color: var(--q-label); }
+/* Adaptive: no edge stripes (Jay 12-17). 依生活情境找's rows lose their colour bar; a 為你推薦
+   cover is one solid block in its topic's colour, white over it, not graphite with a band on top. */
+html[data-app][data-look] .nv-topic i { display: none; }
+html[data-app][data-look][data-look] .lw-cover-art {
+  border-radius: var(--q-r-card, 18px);
+  background: color-mix(in oklab, var(--t) 82%, #000);
+  box-shadow: none;
+  color: #fff;
+}
+html[data-app][data-look][data-look] .lw-cover-art svg { color: #fff; }
+html[data-app][data-look] .lw-cover-art small { color: rgba(255, 255, 255, 0.82); }

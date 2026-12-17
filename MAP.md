@@ -431,3 +431,7 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
   real data locally (about 60 MB in `public/data/`; the other builds
   follow it).
 - `npm start`, or `node ../Orbit-Core/tools/preview.mjs law --width 375`.
+
+## Adaptive preview
+
+Expand the plain-language explanation inline in citation previews. Keep the article and reuse the answer on reopening. Wide previews place the explanation alongside the source.

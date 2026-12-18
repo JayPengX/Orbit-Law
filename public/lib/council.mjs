@@ -20,6 +20,9 @@ export function sessionOn(sessions = [], day) {
 }
 
 // A council in one line for the index: who, which term, its session now.
+// Only the 22 縣市議會: the source also lists 立法院 (代碼 ly) beside them, which is not a council.
+export const isLocalCouncil = c => /[市縣]議會$/.test(String(c?.n ?? c?.['議會名稱'] ?? ''));
+
 export function compactCouncil(o, { day, sessions = [], bills = 0 } = {}) {
   const s = sessionOn(sessions.length ? sessions : o['會期'] ? [o['會期']] : [], day);
   return {

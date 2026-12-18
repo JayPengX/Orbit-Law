@@ -1,7 +1,7 @@
 // 地方議會 (public/lib/council.mjs): what each council's own words mean, kept small.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { outcomeOf, compactCouncilBill, newestBills, repsByPlace, compactRep, sessionOn, compactSitting, compactCouncilor, theirBills, whoOf, councilState, hccRows, hlcRows, chaCounts, chaListRows, chaDetail, chaSessions, chaSession, transcriptBills, mccList, mccFiles, mccBills, cyiSession, cyiOptions, cyiLinks, cyiDays, cyiBill, gapOf, speechesOf, zhName, saneSittings, decidedDay } from '../public/lib/council.mjs';
+import { isLocalCouncil, outcomeOf, compactCouncilBill, newestBills, repsByPlace, compactRep, sessionOn, compactSitting, compactCouncilor, theirBills, whoOf, councilState, hccRows, hlcRows, chaCounts, chaListRows, chaDetail, chaSessions, chaSession, transcriptBills, mccList, mccFiles, mccBills, cyiSession, cyiOptions, cyiLinks, cyiDays, cyiBill, gapOf, speechesOf, zhName, saneSittings, decidedDay } from '../public/lib/council.mjs';
 
 test('council: an outcome in a word, whichever way a council writes it', () => {
   assert.equal(outcomeOf('照審查意見通過。'), 'yes');
@@ -239,4 +239,11 @@ test('a bill carries the day it was decided, where its council says it', () => {
   assert.equal(decidedDay({ 來源檔案: '第14屆第13次臨時大會_大會_115年10月27日_202600014332.pdf' }), '2026-10-27', '臺北: the minutes named by day');
   assert.equal(decidedDay({ 來源檔案: 'json/第1屆第10次臨時會_第3號.json' }), '', 'none said');
   assert.equal(compactCouncilBill({ 代碼: 'x', 案由: 'a', 來源檔案: '大會_98年04月22日_x.pdf' }).d, '2009-04-22');
+});
+
+test('only the 縣市議會 are councils, never 立法院', () => {
+  const list = [{ c: 'ly', n: '立法院' }, { c: 'tpe', n: '臺北市議會' }, { c: 'hsz', n: '新竹縣議會' }];
+  assert.deepEqual(list.filter(isLocalCouncil).map(c => c.c), ['tpe', 'hsz']);
+  assert.equal(isLocalCouncil({ 代碼: 'ly', 議會名稱: '立法院' }), false);
+  assert.equal(isLocalCouncil({ 代碼: 'khh', 議會名稱: '高雄市議會' }), true);
 });

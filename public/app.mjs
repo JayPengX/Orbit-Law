@@ -45,7 +45,7 @@ import { ruleDoc } from './lib/rule-doc.mjs';
 import { weekOf } from './lib/weekly.mjs';
 import { basisOf as basisIn } from './lib/deleg.mjs';
 import { readJudgment, outcome, partiesLine } from './lib/judgment.mjs';
-import { compactCouncilBill, newestBills, outcomeOf, OUTCOME, councilState, ccSearch, ccBill, theirBills, ccSpeech, speechesOf, zhName, textBucket, sessionBillsFile, ccSittings, compactSitting, saneSittings, ccTermSittings, councilDays, fixDecision } from './lib/council.mjs';
+import { compactCouncilBill, isLocalCouncil, newestBills, outcomeOf, OUTCOME, councilState, ccSearch, ccBill, theirBills, ccSpeech, speechesOf, zhName, textBucket, sessionBillsFile, ccSittings, compactSitting, saneSittings, ccTermSittings, councilDays, fixDecision } from './lib/council.mjs';
 // Councils whose bills' PDFs the build reads into their parts (scripts/build-council-text.mjs).
 const PDF_TEXT = new Set(['hsq', 'hsz']);
 import { videosOf, ytSite } from './lib/council-video.mjs';
@@ -4529,7 +4529,7 @@ const MENU_ICON = {
 let councilIdx = null, councilReps = null, councilMore = 0, councilFound = null, councilAsk = 0;
 // The year the 代表 in reps.json were elected (the build's, 2022's before it said).
 let repsYear = 2022;
-const councilsData = () => (councilIdx ||= data('council/index.json').catch(e => ((councilIdx = null), Promise.reject(e))));
+const councilsData = () => (councilIdx ||= data('council/index.json').then(d => ({ ...d, councils: (d?.councils || []).filter(isLocalCouncil) })).catch(e => ((councilIdx = null), Promise.reject(e))));
 const repsData = () => (councilReps ||= data('council/reps.json').then(d => ((repsYear = Number(d?.year) || repsYear), d)).catch(e => ((councilReps = null), Promise.reject(e))));
 const COUNCIL_KEY = 'orbit-law.council.v1';
 // A council whose bills come from its own site (新竹縣, 新竹市, 花蓮縣): the whole term in one file, read when asked.
@@ -4867,8 +4867,8 @@ async function allCouncilAgenda() {
     return void (box.innerHTML = emptyNote(W('議程讀不到，請稍後再試', 'Couldn’t load the agenda')));
   }
   const day = twNow().day;
-  const rows = ag.rows || [];
   const name = new Map(idx.councils.map(c => [c.c, c.n]));
+  const rows = (ag.rows || []).filter(x => name.has(x.c));
   const order = new Map(idx.councils.map((c, i) => [c.c, i]));
   const mine = councilOf(idx.councils).c;
   const days = [...new Set([...rows.map(x => x.d), day])].sort();

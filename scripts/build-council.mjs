@@ -25,7 +25,7 @@ import { execFileSync } from 'node:child_process';
 import { args, sleep, prevJson } from './lib.mjs';
 import { TOWN_YOUTUBE, townTitle } from '../public/lib/town-video.mjs';
 import { HINET, HINET_API, HINET_SITE, YOUTUBE, ytFeed, ytSite, compactHinet, ytVideos, ytInitial, ytLockups, ytItems, mergeVids, sittingsFromVideo, videosOf, KCC_API, KCC_SITE, compactKcc, kccName, KMC_SITE, kmcVids, TCC_VIDEO, compactTcc, tccSegs, tccPeople, tccRows, tccQuery } from '../public/lib/council-video.mjs';
-import { compactCouncil, compactSitting, saneSittings, compactCouncilor, zhName, compactCouncilBill, newestBills, compactRep, repsByPlace, hccRows, HCC, hszRows, HSINCHU_CITY, hlcRows, HUALIEN, chaCounts, chaListRows, chaDetail, chaSessions, chaSession, CHANGHUA, transcriptBills, mccList, mccFiles, mccBills, MIAOLI, CHIAYI, aspForm, cyiOptions, cyiLinks, cyiDays, cyiBill, gapOf, sessionBillsFile, agendaOf } from '../public/lib/council.mjs';
+import { compactCouncil, isLocalCouncil, compactSitting, saneSittings, compactCouncilor, zhName, compactCouncilBill, newestBills, compactRep, repsByPlace, hccRows, HCC, hszRows, HSINCHU_CITY, hlcRows, HUALIEN, chaCounts, chaListRows, chaDetail, chaSessions, chaSession, CHANGHUA, transcriptBills, mccList, mccFiles, mccBills, MIAOLI, CHIAYI, aspForm, cyiOptions, cyiLinks, cyiDays, cyiBill, gapOf, sessionBillsFile, agendaOf } from '../public/lib/council.mjs';
 
 const API = 'https://all.cc.govapi.tw/api/';
 const out = new URL('../public/data/council/', import.meta.url).pathname;
@@ -375,7 +375,7 @@ const termYear = d => {
 
 let overviews = [];
 try {
-  overviews = (await get('overviews', { limit: '100' })).overviews.filter(o => o['現存'] && (!args.only || args.only.split(',').includes(o['代碼'])));
+  overviews = (await get('overviews', { limit: '100' })).overviews.filter(o => o['現存'] && isLocalCouncil(o) && (!args.only || args.only.split(',').includes(o['代碼'])));
 } catch (e) {
   notes.push(`overviews failed: ${e.message}`);
 }

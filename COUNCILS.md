@@ -9,7 +9,8 @@ changed source updates this file in the same push. 雲林's sites refuse readers
 **地方議會** (立法's 議會 door; `lib/council.mjs`, `scripts/build-council.mjs`):
 歐噴's 地方議會開放 API (all.cc.govapi.tw, each council's own site and
 內政部's and 中選會's lists, refreshed daily; CORS open). The deploy writes
-`council/index.json` (the 22 縣市議會 in a line each: session now, counts),
+`council/index.json` (the 22 縣市議會 in a line each: session now, counts; the API's
+`overviews` also lists 立法院 (`ly`), which `isLocalCouncil` leaves out, in the build and the app),
 `council/<code>.json` (a council's sittings, sessions, councillors in office
 with how many bills carry their name's Chinese part (`zhName`: 宋雨蓁 Nikar．Falong
 → 宋雨蓁), the newest 240 bills of the term, each session's bill count),

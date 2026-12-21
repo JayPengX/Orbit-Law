@@ -625,8 +625,6 @@ html.q-kb #panel-ask::after {
 .lw-ask-empty {
   display: grid;
   justify-items: center;
-  gap: 8px;
-  padding: 24px 8px;
   text-align: center;
 }
 .lw-ask-empty strong {
@@ -973,7 +971,6 @@ html.q-kb #panel-ask::after {
   line-height: 1.55;
 }
 .lw-h {
-  margin: 32px 0 8px;
   font: 600 19px/1.35 var(--q-font);
   color: var(--q-label);
   scroll-margin-top: 72px;
@@ -2066,10 +2063,7 @@ button.lw-row {
 
 /* 問法律: the title with 對話紀錄 and 新對話 beside it; the saved chats sheet. */
 .lw-ask-head {
-  display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 8px;
 }
 .lw-ask-tools {
   display: flex;
@@ -2387,11 +2381,6 @@ button.lw-notice {
 .lw-person-sec h4 {
   margin: 16px 0 8px;
   font: 600 15px/20px var(--q-font);
-}
-.lw-names {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 .lw-name {
   padding: 4px 10px;
@@ -2751,9 +2740,6 @@ button.lw-notice {
 .lw-bud-page .lw-stats.four .lw-stat b {
   font-size: 22px;
 }
-.lw-stat.red {
-  --c: var(--q-red);
-}
 .lw-bud-skel {
   display: block;
   height: 220px;
@@ -2804,7 +2790,6 @@ details.lw-bud-row[open] > summary {
 }
 .lw-bud-line {
   display: flex;
-  align-items: baseline;
   gap: 10px;
   min-width: 0;
 }
@@ -3199,7 +3184,6 @@ details.lw-bud-row[open] > summary {
   background: color-mix(in srgb, var(--q-teal, #30b0c7) 14%, transparent);
   color: var(--q-teal, #30b0c7);
   font: 600 13px/18px var(--q-font);
-  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .lw-find-ask {
@@ -3462,7 +3446,6 @@ details.lw-bud-row[open] > summary {
   display: -webkit-box;
   overflow: hidden;
   font: 600 15px/20px var(--q-font);
-  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
 }
 .lw-cover small { margin-top: auto; color: var(--q-label-2); font: var(--q-t-footnote); }
@@ -3899,7 +3882,7 @@ a.q-more.lw-more-link { margin: 8px 0 16px; }
 .lw-bill-court { margin-top: 8px; }
 .lw-cons-main p { display: block; overflow: visible; -webkit-line-clamp: unset; }
 .lw-cons-page .lw-block h4 { margin: 0 0 6px; }
-.lw-ruling .lw-cites { flex-wrap: nowrap; overflow: hidden; }
+.lw-ruling .lw-cites { overflow: hidden; }
 .lw-ruling .lw-bill-name { -webkit-line-clamp: 3; }
 .lw-ruling .lw-cites .lw-cite { white-space: normal; line-height: 18px; padding-block: 2px; }
 .lw-ruling .lw-cites { flex-wrap: wrap; }
@@ -4126,7 +4109,7 @@ a.q-more.lw-more-link { margin: 8px 0 16px; }
 .lw-notice-page .lw-stat b { font-size: 20px; white-space: nowrap; overflow: hidden; }
 .lw-notice-who { display: grid; gap: 4px; margin: 8px 0 4px; }
 .lw-notice-who p { display: flex; gap: 10px; margin: 0; font: 400 15px/1.5 var(--q-font); }
-.lw-notice-who b { flex: none; width: 2.6em; color: var(--q-label-2); font-weight: 600; }
+.lw-notice-who b { flex: none; color: var(--q-label-2); font-weight: 600; }
 .lw-nrows { display: grid; gap: 10px; }
 .lw-nrow { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--q-sheet-cell, var(--q-surface)); }
 .lw-nrow-head { display: flex; align-items: center; gap: 8px; }

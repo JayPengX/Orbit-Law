@@ -4,8 +4,7 @@
    both come from the kit's tokens. */
 
 .lw-panel {
-  /* The phone's 16 px in. */
-  --q-margin: 16px;
+  /* The page's margin (--q-margin). */
   padding: 0 var(--q-margin) calc(var(--q-nav, 0px) + 32px);
 }
 /* Room under the last answer for the floating box (two lines tall) over the tab bar. */

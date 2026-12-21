@@ -84,7 +84,7 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
 ## The app, part by part
 
 - **The look** (Orbit-Core `docs/DESIGN.md` §11): Orbit's own, always on
-  (`index.html` says `data-look="native"`, `look.css` after `law.css`):
+  (at the end of `law.css`):
   graphite cards, colour only on what it names (a topic's mark), the app's
   colour only for 問法律, the one main action. 首頁 (`drawHome`) says what the
   app is for at a glance (Jay 2026-11-03: the home must say what the app
@@ -401,7 +401,7 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
 
 | File | What |
 | --- | --- |
-| `public/app.mjs`, `index.html`, `law.css`, `look.css` | The page: five tabs, the reader, 裁判, the sheets; Orbit's own look |
+| `public/app.mjs`, `index.html`, `law.css` | The page: five tabs, the reader, 裁判, the sheets; Orbit's own look |
 | `public/lib/refs.mjs` | References in a law's text, Chinese numerals, 項 |
 | `public/lib/bills.mjs`, `cards.mjs` | Stages, folding versions into items; cards, funnel, progress bar |
 | `public/lib/council.mjs` | 地方議會: councils, sittings, bills' outcomes, councillors, 代表 |

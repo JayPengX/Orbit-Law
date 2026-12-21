@@ -489,7 +489,7 @@ function topicGrid() {
     .join('')}</div>`;
 }
 
-// 首頁's lead and lists (Orbit's own look, docs/DESIGN.md §11; look.css).
+// 首頁's lead and lists (Orbit's own look, docs/DESIGN.md §11; law.css).
 // Search leads: one large field for both ways in (Enter or 搜尋 finds laws,
 // 問法律 asks in plain words), what you searched and read last under it; then
 // what 立法院 streams now (if anything) and the life situations as a compact

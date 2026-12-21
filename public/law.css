@@ -5480,11 +5480,328 @@ button.lw-track-head { width: 100%; box-sizing: border-box; margin: 0; border: 0
 
 /* Adaptive: no edge stripes (Jay 12-17). A 為你推薦
    cover is one solid block in its topic's colour, white over it, not graphite with a band on top. */
-html[data-app][data-look][data-look] .lw-cover-art {
+html[data-app][data-app][data-app] .lw-cover-art {
   border-radius: var(--q-r-card, 18px);
   background: color-mix(in oklab, var(--t) 82%, #000);
   box-shadow: none;
   color: #fff;
 }
-html[data-app][data-look][data-look] .lw-cover-art svg { color: #fff; }
-html[data-app][data-look] .lw-cover-art small { color: rgba(255, 255, 255, 0.82); }
+html[data-app][data-app][data-app] .lw-cover-art svg { color: #fff; }
+html[data-app][data-app] .lw-cover-art small { color: rgba(255, 255, 255, 0.82); }
+
+/* ==== Orbit's own look (DESIGN §11), once look.css: the app's pages, sheets and cards in the family look ==== */
+/* Orbit's own look for Law (docs/DESIGN.md §11; index.html says
+   data-look="native" and links this after law.css). 首頁 leads with what
+   the app is for, bold and flat (Jay 12-17: "the ugliest home screen"):
+   one solid block in the app's colour with its line (有法律問題？用白話問),
+   a white field and three equal ways in under it (問法律 white, the main
+   one; 搜尋法規; 看合約). Under it three questions to tap, each topic a solid
+   tile; then 最新動態, 繼續閱讀, and the life situations as tinted tiles. */
+
+/* ---- The lead: a solid block in the app's colour ---- */
+html[data-app] .nv-find {
+  --nv-ink: color-mix(in oklab, var(--q-accent) 72%, #000);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  margin-top: 8px;
+  padding: 22px 16px 16px;
+  border-radius: var(--q-r-card, 22px);
+  background: var(--nv-ink);
+  color: #fff;
+}
+html[data-app] .nv-find-head {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 2px;
+}
+html[data-app] .nv-find-title {
+  color: #fff;
+  font: 800 28px/34px var(--q-font);
+  letter-spacing: -0.3px;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+html[data-app] .nv-find-sub {
+  color: rgba(255, 255, 255, 0.78);
+  font: 500 15px/21px var(--q-font);
+  word-break: keep-all;
+  text-wrap: balance;
+}
+html[data-app] .nv-find-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 16px;
+  background: #fff;
+}
+html[data-app] .nv-find-icon {
+  display: grid;
+  flex: none;
+  color: var(--nv-ink);
+}
+html[data-app] .nv-find-icon svg {
+  width: 22px;
+  height: 22px;
+}
+html[data-app] .nv-find-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: #111;
+  font: 500 17px/24px var(--q-font);
+  -webkit-appearance: none;
+  appearance: none;
+}
+html[data-app] .nv-find-input::placeholder {
+  color: rgba(0, 0, 0, 0.42);
+}
+html[data-app] .nv-find-input::-webkit-search-cancel-button {
+  display: none;
+}
+/* (The ways: equal tiles in one row, however many the account has: no AI, 搜尋法規 alone.) */
+html[data-app] .nv-find-ways {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+html[data-app] .nv-way {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 72px;
+  padding: 10px 4px;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+  color: #fff;
+  font: 700 15px/18px var(--q-font);
+}
+html[data-app] .nv-way i {
+  display: grid;
+}
+html[data-app] .nv-way svg {
+  width: 24px;
+  height: 24px;
+}
+html[data-app] .nv-way span {
+  overflow: hidden;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+html[data-app] .nv-way.is-ask {
+  background: #fff;
+  color: var(--nv-ink);
+  --q-ai: currentColor;
+  --q-ai-2: currentColor;
+}
+
+/* ---- Three questions to tap: a list of their own, each topic a solid tile ---- */
+html[data-app] .nv-asks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  margin-top: 12px;
+  padding: 0 14px;
+  border-radius: var(--q-r-card, 22px);
+  background: var(--q-surface);
+}
+html[data-app] .nv-asks:empty {
+  display: none;
+}
+html[data-app] .nv-ask {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 10px 0;
+  color: var(--q-label);
+  text-decoration: none;
+}
+html[data-app] .nv-ask + .nv-ask {
+  box-shadow: inset 0 0.5px 0 var(--q-sep);
+}
+html[data-app] :is(.nv-ask, .nv-topic) .lw-tile {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--t) 84%, #000);
+  color: #fff;
+}
+html[data-app] :is(.nv-ask, .nv-topic) .lw-tile svg {
+  width: 20px;
+  height: 20px;
+}
+html[data-app] .nv-ask-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--q-fill-2);
+  color: var(--q-label);
+}
+html[data-app] .nv-ask-mark svg {
+  width: 20px;
+  height: 20px;
+}
+html[data-app] .nv-ask-text {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+html[data-app] .nv-ask-text b {
+  font: 600 16px/22px var(--q-font);
+}
+html[data-app] .nv-ask-text small {
+  overflow: hidden;
+  color: var(--q-label-2);
+  font: 400 13px/18px var(--q-font);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+html[data-app] .nv-ask .lw-chev {
+  flex: none;
+  width: 8px;
+  height: 14px;
+  color: var(--q-label-3);
+}
+
+/* ---- 依生活情境找: tiles tinted with their topic, two to a row ---- */
+html[data-app] .nv-topics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+html[data-app] .nv-topic {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 12px 0 10px;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--t) 18%, var(--q-surface));
+  color: var(--q-label);
+  font: 600 15px/20px var(--q-font);
+  text-decoration: none;
+}
+html[data-app] .nv-topic .lw-tile {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+html[data-app] .nv-topic .lw-tile svg {
+  width: 18px;
+  height: 18px;
+}
+html[data-app] .nv-topic > span:not(.lw-tile) {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+html[data-app] .nv-topic small {
+  flex: none;
+  color: var(--q-label-2);
+  font: 500 13px/1 var(--q-font);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 359px) {
+  html[data-app] .nv-topic small {
+    display: none;
+  }
+  html[data-app] .nv-find-title {
+    font-size: 25px;
+    line-height: 31px;
+  }
+}
+
+/* ---- Wide: the line on top, the field and its ways side by side; the questions three across ---- */
+html[data-app].q-wide .nv-find {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  align-items: center;
+  padding: 28px 24px 24px;
+}
+html[data-app].q-wide .nv-find-head {
+  grid-column: 1 / -1;
+}
+html[data-app].q-wide .nv-way {
+  min-height: 56px;
+  flex-direction: row;
+}
+html[data-app].q-wide .nv-asks {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 16px;
+}
+html[data-app].q-wide .nv-ask + .nv-ask {
+  box-shadow: none;
+}
+html[data-app].q-wide .nv-topics {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+
+/* ---- 為你推薦: covers on graphite, the topic's colour a band along the top ---- */
+html[data-app][data-app] .lw-cover-art {
+  background: var(--nv-card);
+  color: var(--q-label);
+  box-shadow: inset 0 4px 0 var(--t), inset 0 0 0 0.5px var(--nv-edge);
+}
+html[data-app][data-app] .lw-cover-art svg {
+  color: color-mix(in srgb, var(--t) 80%, var(--q-label));
+}
+
+/* ---- 最新動態 and 繼續閱讀: rows of one line each ---- */
+html[data-app] .lw-row .nv-one {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* (A law's or a ruling's name whole, two lines at most: MAP.md "Names".) */
+html[data-app] .lw-row .nv-two {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+html[data-app] .lw-row-name.nv-live {
+  color: var(--q-live);
+}
+html[data-app] :is(.nv-pulse, .nv-resume) .lw-chev {
+  flex: none;
+  width: 8px;
+  height: 14px;
+  margin-left: auto;
+  color: var(--q-label-3);
+}
+
+/* ---- A section head's way on (全部, 更多, 議程): quiet grey words, never an accent link ---- */
+html[data-app][data-app] #panel-home .q-section-head > :is(a, button) {
+  color: var(--q-label-2);
+}
+
+
+/* No Orbit AI on the account: the questions' list is gone with its rows (no empty card left behind). */
+html[data-ai-lock='level'][data-app] .nv-asks:not(:has(.nv-ask:not([data-ai-tap]))) {
+  display: none;
+}

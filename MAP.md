@@ -5,8 +5,8 @@ Taiwan's law on three sides that link to each other: the laws to read
 憲法法庭's every 釋字 and 憲判字, the top courts' judgments); and the bills in
 立法院 that will change them (立法), stage by stage. Behind the Orbit Pass
 like every Orbit app; the data is public, built onto this site once a day,
-and works offline once opened. Tabs: 首頁 (one field, search or ask) · 法規 · 裁判 ·
-立法 · 我的, and 問法律 on its own round button beside them.
+and works offline once opened. Tabs: 首頁 (one field, search or ask) · 法規 (法規 |
+裁判) · 立法 (立法院 | 地方) · 我的, and 問法律 on its own round button beside them.
 
 Live: https://orbit.jaypengx.com/law/
 
@@ -23,9 +23,10 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
 - 10-27 問法律 shows only what it used: similar rulings and rules only when the answer cites them (a rule asked by name always); a city's 地方法規 only for the reader's own city (picked in 問法律, else their family places' county) or one the question names; few articles per question; the status says what it is really checking; every 立法院 card a tap away (a budget first, never behind 更多 N 件); citation chips one line.
 - 10-30 問法律 has a place of its own ("dedicated place for Law AI"): the round action button beside the tab bar, lit while open; and it must be fast: the verdict and answer stream as written, nothing waits on what can run beside the plan.
 - 10-31 Rulings get an AI of their own, like an article's 白話解釋 ("We need AI tool for rulings as well"): what it decided, why, who it affects, and questions about it, from the ruling's own paragraphs only, each point citing them; not legal advice. A ruling reads like the rest of the app: no justified, letter-spaced text, inside its card's padding.
-- 11-03 首頁 says what the app does at a glance (one field: search or ask). 12-17 ("the ugliest home screen"): bold and flat, the lead one solid block in the app's colour (white field, 問法律 the white way of three equal ones); the topics tinted tiles, each with its solid icon.
+- 11-03 首頁 says what the app does at a glance (one field: search or ask). 12-17 ("the ugliest home screen") and 12-22: the lead is the hero in the app's colour (white field, 問法律 the white way of three equal ones); the topics are tiles, each with its solid icon.
 - 11-05 A tab you come back to stays as you left it; 立法's pages tapped elsewhere open as a sheet over that screen; the 我的 badge counts only what you follow, never laws only looked at.
 - 12-07 One way (Core DESIGN.md §12): what a sheet links to opens over it and ✕ is back on it (a bill from a 議程's sheet never closes the 議程); a law opened from 問法律 or a sheet is the reader itself in a sheet over where you are (`readOver`), never a jump to 法規, and never 最近看過 or 繼續閱讀: only a law read in 法規 is.
+- 12-22 Four tabs ("re-organize freely"): 裁判 is 法規's other side, 法規 | 裁判 at its top as 立法院 | 地方 is 立法's (`#tab=laws&side=rulings`, a court `&f=`, a topic `&topic=`); each side opens on its title, its line of facts and its search on the hero, then tiles: 法規's four kinds and the life topics (首頁's), 裁判's five courts, each with how many. A court or a topic is a page of the tab (‹ back). 立法's hero is the term's funnel; 我的's, what's followed and how much is new (a picture when nothing is).
 - Rulings backfill runs 00:00–06:00 TW nightly; only `rulings.yml` writes that cache.
 - 11-10 Law brings every source in (Jay: "our goal is to have as least plain text and at least need open external source as possible, if we can format it and show it properly in app we do that"): whatever a source holds (a PDF, a council's page, a 議事錄, a recording) is read at build or on the phone and shown formatted in the app (its parts, names, decisions, days), the original only as a fallback link; a raw text dump or a bare link out is the last resort, and a source that can't be brought in is named to Jay.
 - 11-10 議會 is 立法 too: all 22 councils and every 代表會, as useful as 立法院's pages (videos, formatting, filtering, results, schedules).
@@ -401,7 +402,7 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
 
 | File | What |
 | --- | --- |
-| `public/app.mjs`, `index.html`, `law.css` | The page: five tabs, the reader, 裁判, the sheets; Orbit's own look |
+| `public/app.mjs`, `index.html`, `law.css` | The page: four tabs, the reader, 裁判 (法規's other side), the sheets; Orbit's own look |
 | `public/lib/refs.mjs` | References in a law's text, Chinese numerals, 項 |
 | `public/lib/bills.mjs`, `cards.mjs` | Stages, folding versions into items; cards, funnel, progress bar |
 | `public/lib/council.mjs` | 地方議會: councils, sittings, bills' outcomes, councillors, 代表 |

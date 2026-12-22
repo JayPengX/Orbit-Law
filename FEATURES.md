@@ -13,7 +13,7 @@ To remove a feature on purpose, delete its line here in the same commit and say 
 - A sheet's link opens over it; ✕ back on it — `public/lib/stack.mjs`: `export function opensOver`
 - A ruling's own AI, 白話解釋 of articles, bills and diffs — `public/app.mjs`, `public/lib/ask.mjs`: `askRuling`, `rulingAiBtn`, `白話解釋`, `askBill`, `askDiff`
 - One search across laws, rules, rulings, bills and legislators — `public/app.mjs`: `findAll`
-- 首頁's lead: one solid block in Law's colour, a white field, three equal ways in (問法律, 搜尋法規, 看合約); three questions to tap under it — `public/app.mjs`: `function findCard`, `asksHtml`
+- 首頁's lead: the hero in Law's colour, a white field, three equal ways in (問法律, 搜尋法規, 看合約); three questions to tap under it — `public/app.mjs`: `function findCard`, `asksHtml`
 - 繼續閱讀 on 首頁 — `public/app.mjs`: `resumeRows`, `繼續閱讀`
 - 為你推薦 on 首頁, learning from what's opened and passed over — `public/app.mjs`, `public/lib/foryou.mjs`: `function recommend`, `forYou`
 - A law's 沿革 — `public/app.mjs`: `沿革`
@@ -37,3 +37,7 @@ To remove a feature on purpose, delete its line here in the same commit and say 
 - A 質詢 clip's transcript from the 立法院公報's own record once it's out (its section for the legislator, near the clip's time) in place of the AI's, no switch, each turn timed from the AI's lines (a tap plays from it, the turn playing marked) — `public/lib/ly.mjs`: `gazetteTurns`, `alignTurns`; `public/app.mjs`: `gazetteFor`, `showGazette`
 - 看合約 (首頁's third way in) is 問法律 with the contract attached and its question in the box (Jay 12-09) — `public/app.mjs`: `function contractAsk`, `contractQ`
 - 問法律 附上文件: a paper's photos or PDF read into its words by the cheap model, kept with the chat and sent with each question — `public/app.mjs`, `public/lib/chat.mjs`: `attachDoc`, `paperFiles`, `doc: {`
+- 法規 | 裁判: one tab, two sides (12-22), each opening on its search on the hero, 法規's with everyday questions to tap — `public/app.mjs`: `function lawsTop`, `function findHero`, `side=rulings`
+- 裁判's courts as tiles, each with how many it holds; a court or a topic a page of the tab, ‹ back to the courts — `public/app.mjs`: `function courtTiles`, `rulingsBack`
+- 立法's hero: the term's bills step by step (提案 → 三讀), a step tapped for its bills — `public/app.mjs`, `public/lib/cards.mjs`: `lw-funnel-hero`, `export function billFunnel`
+- 我的's hero: what's followed and how much moved since the last look — `public/app.mjs`: `件新進度`

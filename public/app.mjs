@@ -97,6 +97,8 @@ const zhIn = t => (en && /[\u4e00-\u9fff]/.test(t) ? `<span lang="zh-Hant">${esc
 // cols() takes the sections in the phone's order, each with the column it
 // sits in when there are two (and three, where the tab lays out three).
 let screen = kit.screenFit() || { wide: false, w3: false };
+// 法規's side shown: 'laws' or 'rulings' (裁判, a side of 法規 since Jay's 12-22 "re-organize freely").
+let lawSide = 'laws';
 const nCols = (most = 2) => Math.min(most, screen.w3 ? 3 : screen.wide ? 2 : 1);
 function cols(parts, most = 2) {
   const shown = parts.filter(p => p[0]);
@@ -112,8 +114,7 @@ kit.onScreen(now => {
   screen = now;
   if ([nCols(2), nCols(3)].join() === was) return;
   if (state.tab === 'home') drawHome();
-  if (state.tab === 'laws' && !state.law) drawResults();
-  if (state.tab === 'rulings') drawRulingList();
+  if (state.tab === 'laws' && !state.law) lawSide === 'rulings' ? drawRulingList() : drawResults();
   if (state.tab === 'mine') drawMine();
   if (state.tab === 'bills' && billFilter === 'council') drawBillList();
 });
@@ -243,12 +244,11 @@ const lawAt = law => (en ? `${nameOf(law.p, law.n)} ` : shortName(law.n));
 const ICON_SPARK = kitUI.icons?.ai || '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c.5 3.8 2.2 6.4 6.6 7.4-4.4 1-6.1 3.6-6.6 7.4-.5-3.8-2.2-6.4-6.6-7.4 4.4-1 6.1-3.6 6.6-7.4zM19 15c.3 1.9 1.1 3 3 3.5-1.9.5-2.7 1.6-3 3.5-.3-1.9-1.1-3-3-3.5 1.9-.5 2.7-1.6 3-3.5z"/></svg>';
 // 拍合約幫你看's: a page with lines, a camera.
 const ICON_CONTRACT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
-const TABS = ['home', 'laws', 'rulings', 'bills', 'mine', 'ask'];
+const TABS = ['home', 'laws', 'bills', 'mine', 'ask'];
 const tabs = tabBar({
   tabs: [
     { id: 'home', label: W('首頁', 'Home'), icon: 'home' },
     { id: 'laws', label: W('法規', 'Laws'), icon: 'book' },
-    { id: 'rulings', label: W('裁判', 'Rulings'), icon: '<path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7 3 12a2.5 2.5 0 0 0 4 0zM19 7l-2 5a2.5 2.5 0 0 0 4 0z"/>' },
     { id: 'bills', label: W('立法', 'Bills'), icon: 'live' },
     { id: 'mine', label: W('我的', 'Mine'), icon: 'star' }
   ],
@@ -257,7 +257,8 @@ const tabs = tabBar({
   // The app keeps the address itself (#law=…, #item=…).
   hash: () => null,
   onSelect: (id, { again } = {}) => {
-    if (id === 'laws') return go(again || !state.law ? 'tab=laws' : `law=${state.law.p}`);
+    // (Back on the side it was left on: a law being read in 法規, or 裁判.)
+    if (id === 'laws') return go(again || !state.law || lawSide === 'rulings' ? lawsHome() : `law=${state.law.p}`);
     go(id === 'home' ? '' : `tab=${id}`);
   },
   label: W('分頁', 'Tabs')
@@ -269,11 +270,20 @@ function showTab(id) {
   tabs.select(id);
   for (const t of TABS) $(`panel-${t}`).hidden = t !== id;
 }
-// A page's large title (and a line over it).
-const pageHead = (title, over = '') => `<header class="lw-head${title ? '' : ' bare'}">${over ? `<p class="lw-over">${esc(over)}</p>` : ''}${title ? `<h1 class="q-large-title q-nav-title" data-q-nav>${esc(title)}</h1>` : ''}</header>`;
+// A page's large title, a line over it, and its line of facts under it (DESIGN §1: never an explanation).
+const pageHead = (title, over = '', line = '') => `<header class="lw-head${title ? '' : ' bare'}">${over ? `<p class="lw-over">${esc(over)}</p>` : ''}${title ? `<h1 class="q-large-title q-nav-title" data-q-nav>${esc(title)}${line ? `<span class="q-nav-line">${esc(line)}</span>` : ''}</h1>` : ''}</header>`;
 // A tab's large title folds into the kit's small glass bar as it scrolls away.
 const wireTitles = root => setTimeout(() => wireNavTitles(root));
-const headNode = (title, over) => h('div', { html: pageHead(title, over) }).firstChild;
+const headNode = (title, over, line) => h('div', { html: pageHead(title, over, line) }).firstChild;
+// A tab's line of facts changed once what it counts has landed.
+const setHeadLine = (panel, line) => {
+  const h1 = panel?.querySelector(':scope > .lw-head h1');
+  if (!h1) return;
+  let el = h1.querySelector('.q-nav-line');
+  if (!line) return void el?.remove();
+  if (!el) h1.append((el = h('span', { class: 'q-nav-line' })));
+  el.textContent = line;
+};
 
 // ---- Routing: #law=B0000001&a=184 · #r=s748 · #tab=bills · #item=11-01126 · #tab=ask&q=… ------
 
@@ -302,6 +312,7 @@ async function route() {
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   const tab = p.get('tab');
   if (p.get('law')) {
+    lawSide = 'laws';
     showTab('laws');
     await openLaw(p.get('law'), p.get('a'), p.get('find'));
   } else if (tab === 'bills' || p.get('item') || p.get('who') || p.get('meet') || p.get('notice') || p.get('budget')) {
@@ -313,9 +324,12 @@ async function route() {
     if (p.get('budget')) openBudget(p.get('budget'));
     if (p.get('notice')) noticesReady.then(() => openNotice(p.get('notice')));
     if (p.get('meet')) openMeet(p.get('meet'), p.get('d') || '');
-  } else if (tab === 'rulings' || p.get('r') || p.get('jd')) {
-    // A ruling's own link (#r=<id>; #jd=<司法院 id> from before), over 裁判.
-    showTab('rulings');
+  } else if ((tab === 'laws' && p.get('side') === 'rulings') || p.get('r') || p.get('jd')) {
+    // 裁判, 法規's other side (#tab=laws&side=rulings); a ruling's own link (#r=<id>; #jd=<司法院 id>
+    // from before) over it.
+    state.law = null;
+    lawSide = 'rulings';
+    showTab('laws');
     drawRulings();
     if (p.get('r') || p.get('jd')) openRuling(p.get('r') || p.get('jd'));
   } else if (tab === 'mine') {
@@ -336,6 +350,7 @@ async function route() {
     }
   } else if (tab === 'laws') {
     state.law = null;
+    lawSide = 'laws';
     state.topic = TOPICS[p.get('topic')] ? p.get('topic') : '';
     // 種類: one kind of text browsed whole (#tab=laws&kind=local&g=<city>&sub=自治條例).
     state.kind = KINDS[p.get('kind')] && p.get('kind') !== 'constitution' ? p.get('kind') : '';
@@ -364,7 +379,8 @@ const section = (title, body, { more = '', moreHref = '', cls = '', ai = false }
 const emptyNote = (title, body = '', cls = 'lw-empty-sm') => emptyHtml({ icon: '', title, body, cls });
 const list = rows => (rows.length ? `<div class="lw-list">${rows.join('')}</div>` : '');
 const rail = cards => (cards.length ? `<div class="lw-rail">${cards.join('')}</div>` : '');
-const grid = cards => (cards.length ? `<div class="lw-grid">${cards.join('')}</div>` : '');
+// (Every card stays and no row ends short when wide: the kit's fullRows.)
+const grid = cards => (cards.length ? `<div class="lw-grid q-rows-full q-rows-keep">${cards.join('')}</div>` : '');
 
 function lawSub(row) {
   const [, , level, , m, gone] = row;
@@ -481,14 +497,6 @@ let lawNews;
 // (Home's few: news-top.json, not the AI's whole news.json.)
 const newsData = () => (lawNews ||= data('ai/news-top.json').catch(() => data('ai/news.json')).catch(e => ((lawNews = null), Promise.reject(e))));
 
-function topicGrid() {
-  const counts = {};
-  for (const r of state.rows) if (r[2] !== '命令' && !r[5]) counts[rowTopic(r)] = (counts[rowTopic(r)] || 0) + 1;
-  return `<div class="lw-topics">${Object.keys(TOPICS)
-    .map(id => `<a class="lw-topic" href="#tab=laws&amp;topic=${id}" style="--t:${TOPICS[id].color}">${topicTile(id)}<span class="q-fit-wrap">${esc(topicName(id, en))}</span><small>${counts[id] ? W(`${counts[id]}\u00a0部`, `${counts[id]}`) : ''}</small></a>`)
-    .join('')}</div>`;
-}
-
 // 首頁's lead and lists (Orbit's own look, docs/DESIGN.md §11; law.css).
 // Search leads: one large field for both ways in (Enter or 搜尋 finds laws,
 // 問法律 asks in plain words), what you searched and read last under it; then
@@ -528,7 +536,7 @@ function findCard() {
   const both = (ai, none) => [h('span', { 'data-ai-tap': '', text: ai }), h('span', { class: 'q-no-ai', text: none })];
   const head = h('div', { class: 'nv-find-head' }, [h('b', { class: 'nv-find-title' }, both(W('有法律問題？用白話問', 'A legal question? Just ask'), W('找法規、判決、立法', 'Laws, rulings, bills'))), h('small', { class: 'nv-find-sub' }, both(W('答案都附上條文，也能直接查法規、判決', 'Answers cite the law. Or look it up yourself.'), W('直接搜尋法規、判決和立法院的議案', 'Search the laws, rulings and bills in the legislature')))]);
   nvAsks = h('div', { class: 'nv-asks' });
-  return (nvFind = h('section', { class: 'nv-find' }, [head, form, ways]));
+  return (nvFind = h('section', { class: 'q-hero-card nv-find' }, [head, form, ways]));
 }
 // Three questions under the field: what you searched or asked last (a tap:
 // again), the everyday questions filling the rest. Always three: a row each
@@ -548,7 +556,7 @@ function asksHtml() {
 function topicList() {
   const counts = {};
   for (const r of state.rows) if (r[2] !== '命令' && !r[5]) counts[rowTopic(r)] = (counts[rowTopic(r)] || 0) + 1;
-  return `<div class="nv-topics">${Object.keys(TOPICS).map(id => `<a class="nv-topic" href="#tab=laws&amp;topic=${id}" style="--t:${TOPICS[id].color}">${topicTile(id, 'sm')}<span>${esc(topicName(id, en))}</span><small>${counts[id] || ''}</small></a>`).join('')}</div>`;
+  return `<div class="nv-topics q-rows-full q-rows-even">${Object.keys(TOPICS).map(id => `<a class="nv-topic" href="#tab=laws&amp;topic=${id}" style="--t:${TOPICS[id].color}">${topicTile(id, 'sm')}<span class="q-fit">${esc(topicName(id, en))}</span><small>${counts[id] || ''}</small></a>`).join('')}</div>`;
 }
 // 最新動態: the law moving now, one row a side: 立法院 today (filled once its
 // agenda is read, its place held), the newest amendment, the newest ruling.
@@ -589,7 +597,7 @@ function drawHome() {
     [section(W('立法院這週', 'Legislature this week'), bills, { more: W('全部', 'All'), moreHref: '#tab=bills' }), 1],
     [section(W('剛修正的法律', 'Just amended'), list(amended.map(c => lawItem(state.byCode.get(c.p), changeText(c, true), freshTag(c)))), { more: W('更多', 'More'), moreHref: '#tab=laws' }), 1],
     [section(W('為你推薦', 'For you'), covers(picks)), 1],
-    [section(W('最新裁判', 'Latest rulings'), rail([...state.consTop, ...state.latestRulings.slice(0, 6)].map(rulingCard)), { more: W('裁判', 'Rulings'), moreHref: '#tab=rulings' }), 1],
+    [section(W('最新裁判', 'Latest rulings'), rail([...state.consTop, ...state.latestRulings.slice(0, 6)].map(rulingCard)), { more: W('裁判', 'Rulings'), moreHref: '#tab=laws&side=rulings' }), 1],
     [laterHtml('home-news'), 0],
     // (Only when someone is followed: 立委, 議員 or 代表.)
     [Object.keys(state.mine.people || {}).length || Object.keys(state.mine.cc || {}).length ? laterHtml('home-reps') : '', 1]
@@ -601,7 +609,7 @@ function drawHome() {
 // ---- 法規: search, topics, the common laws -----------------------------------------------
 
 
-const box = search({ placeholder: W('找法規、條文或生活問題', 'Search laws, articles or topics'), onInput: v => ((state.query = v), drawResults()), onSubmit: v => jump(v) });
+const box = search({ placeholder: W('找法規、條文或生活問題', 'Laws, articles or topics'), onInput: v => ((state.query = v), drawResults()), onSubmit: v => jump(v) });
 
 // A topic chip tapped: where its row was, so the next topic opens with the row in the same place.
 let lawChipsAt = null;
@@ -621,7 +629,8 @@ function drawLaws() {
   ]);
   // A topic or a quick question came from a tap: a way back (a Home Screen app has no back gesture).
   const back = state.topic || (state.linkedQuery && state.query) ? h('button', { class: 'lw-back lw-back-row', type: 'button', 'aria-label': W('返回', 'Back'), html: ICON.back, onclick: goBack }) : null;
-  panel.replaceChildren(...[back, headNode(state.topic ? topicName(state.topic, en) : W('法規', 'Laws')), box, state.topic ? chips : null, resultsBox].filter(Boolean));
+  if (state.topic || back) panel.replaceChildren(...[back, headNode(state.topic ? topicName(state.topic, en) : W('法規', 'Laws')), box, state.topic ? chips : null, resultsBox].filter(Boolean));
+  else panel.replaceChildren(...lawsTop('laws'), findHero('laws'), resultsBox);
   wireTitles(panel);
   box.hidden = false;
   drawResults();
@@ -634,6 +643,38 @@ function drawLaws() {
     const by = chips.getBoundingClientRect().top - at.top;
     if (Math.abs(by) > 1) scrollBy({ top: by, behavior: 'instant' });
   } else if (on && state.topic) chips.scrollLeft = on.offsetLeft - 16;
+}
+
+// ---- 法規 | 裁判: one tab, two sides (Jay 12-22 "re-organize freely": 裁判 joins 法規 as 地方 joined 立法) --
+// Each side opens on its title, the side's line of facts, the switch, and its search on the hero
+// (DESIGN §11): 法規's with the everyday questions to tap. A court, a topic or a kind is a page of
+// the tab (‹ back).
+const lawsHome = () => (lawSide === 'rulings' ? 'tab=laws&side=rulings' : 'tab=laws');
+// (Only on a side's first page: a topic, a kind, a court or a linked search has a head of its own.)
+const refreshSideLine = () => state.tab === 'laws' && !state.law && (lawSide === 'rulings' ? !rulingPage() : !state.kind && !state.topic && !state.linkedQuery) && setHeadLine($('panel-laws'), sideLine(lawSide));
+const sideSeg = kitUI.segmented([{ id: 'laws', label: W('法規', 'Laws') }, { id: 'rulings', label: W('裁判', 'Rulings') }], { big: true, value: 'laws', label: W('法規或裁判', 'Laws or rulings'), onChange: id => go(id === 'rulings' ? 'tab=laws&side=rulings' : 'tab=laws', { replace: true }) });
+sideSeg.classList.add('lw-scope', 'lw-side');
+const dayAge = d => (Date.now() - Date.parse(String(d).replace(/^(\d{4})(\d{2})(\d{2}).*$/, '$1-$2-$3'))) / 864e5;
+function sideLine(side) {
+  if (side === 'rulings') {
+    const d = [...state.consTop, ...state.latestRulings].map(r => String(r[1] || '')).filter(Boolean).sort().pop();
+    return d ? W(`最新判決 ${shortDay(d)}`, `Latest ruling ${shortDay(d)}`) : '';
+  }
+  const ch = state.changes.items.filter(c => state.byCode.has(c.p));
+  const week = ch.filter(c => dayAge(c.m) <= 7).length;
+  return ch.length ? W(`最近修正 ${shortDay(ch[0].m)}${week ? ` · 這週 ${week} 部` : ''}`, `Amended ${shortDay(ch[0].m)}${week ? ` · ${week} this week` : ''}`) : '';
+}
+function lawsTop(side) {
+  sideSeg.set?.(side);
+  return [headNode(W('法規', 'Laws'), '', sideLine(side)), sideSeg];
+}
+const quickHtml = topic => `<div class="lw-quick q-balance">${(QUICK[topic] || []).map(w => `<button type="button" class="lw-quick-q" data-q="${esc(w)}">${ICON_SEARCH}${esc(quickName(w))}</button>`).join('')}</div>`;
+const heroes = {};
+function findHero(side) {
+  const el = (heroes[side] ||= h('section', { class: 'q-hero-card lw-find-hero', 'aria-label': side === 'rulings' ? W('找判決', 'Find a ruling') : W('找法規', 'Find a law') }));
+  const eyebrow = h('span', { class: 'q-hc-eyebrow', html: `${side === 'rulings' ? MENU_ICON.court : kitUI.icons?.book || ''}<span>${esc(side === 'rulings' ? W('憲法法庭到地方法院', 'Every court, top to district') : W('法律、命令、行政規則、地方法規', 'Acts, regulations, agency and local rules'))}</span>` });
+  el.replaceChildren(...[eyebrow, side === 'rulings' ? rulingBox : box, side === 'laws' ? h('div', { html: quickHtml('') }).firstChild : null].filter(Boolean));
+  return el;
 }
 
 // ---- 種類: every kind of text browsed whole, each the same way ----------------------------
@@ -655,9 +696,13 @@ function kindTiles() {
   const n = { law: state.rows.filter(r => r[2] !== '命令' && !r[5]).length, order: state.rows.filter(r => r[2] === '命令').length, ...kindCount };
   if (!kindCount.local) citiesData().then(c => ((kindCount.local = Object.values(c.cities).reduce((t, x) => t + x.n, 0)), state.tab === 'laws' && !state.law && !state.kind && !state.query && drawResults())).catch(() => {});
   if (!kindCount.agency) agenciesData().then(a => ((kindCount.agency = a.agencies.reduce((t, x) => t + x.n, 0)), state.tab === 'laws' && !state.law && !state.kind && !state.query && drawResults())).catch(() => {});
-  return `<div class="lw-topics lw-kinds">${['law', 'order', 'agency', 'local']
-    .map(k => `<a class="lw-topic lw-kind" href="#tab=laws&amp;kind=${k}" style="--t:${KIND_COLOR[k]}"><span class="lw-tile" style="--t:${KIND_COLOR[k]}">${KIND_ICON()[k]}</span><span class="q-fit-wrap">${esc(en ? KINDS[k].en : KINDS[k].zh)}</span><small>${n[k] ? W(`${n[k].toLocaleString()}\u00a0部`, n[k].toLocaleString()) : '\u00a0'}</small></a>`)
-    .join('')}</div>`;
+  const kinds = ['law', 'order', 'agency', 'local'];
+  const many = k => (n[k] ? W(`${n[k].toLocaleString()} 部`, n[k].toLocaleString()) : '\u00a0');
+  // (An older kit on the phone, its first week: the tiles as they were.)
+  return (
+    kitUI.tileGridHtml?.(kinds.map(k => ({ icon: KIND_ICON()[k], color: KIND_COLOR[k], name: en ? KINDS[k].en : KINDS[k].zh, line: many(k), href: `#tab=laws&kind=${k}` })), { cls: 'lw-kinds' }) ||
+    `<div class="nv-topics">${kinds.map(k => `<a class="nv-topic" href="#tab=laws&amp;kind=${k}" style="--t:${KIND_COLOR[k]}"><span class="lw-tile" style="--t:${KIND_COLOR[k]}">${KIND_ICON()[k]}</span><span>${esc(en ? KINDS[k].en : KINDS[k].zh)}</span><small>${many(k)}</small></a>`).join('')}</div>`
+  );
 }
 
 let kindQ = '', kindMore = 0;
@@ -749,7 +794,7 @@ function drawResults() {
   if (!out) return;
   const q = state.query.trim();
   if (q) return void findAll(q, out);
-  const quick = `<div class="lw-quick q-balance">${(QUICK[state.topic || ''] || []).map(w => `<button type="button" class="lw-quick-q" data-q="${esc(w)}">${ICON_SEARCH}${esc(quickName(w))}</button>`).join('')}</div>`;
+  const quick = quickHtml(state.topic || '');
   if (state.topic) {
     const laws = state.rows.filter(r => r[2] !== '命令' && !r[5] && rowTopic(r) === state.topic).sort((a, b) => (a[4] < b[4] ? 1 : -1));
     const regs = state.rows.filter(r => r[2] === '命令' && rowTopic(r) === state.topic).length;
@@ -757,13 +802,13 @@ function drawResults() {
     return;
   }
   const amended = state.changes.items.filter(c => state.byCode.get(c.p) && state.byCode.get(c.p)[2] !== '命令').slice(0, 8);
+  refreshSideLine();
   paint(
     out,
-    quick +
     cols(
       [
         [section(W('法規種類', 'Kinds'), kindTiles()), 0, 0],
-        [section(W('依生活情境找', 'By life situation'), topicGrid()), 0, 0],
+        [section(W('依生活情境找', 'By life situation'), topicList()), 0, 0],
         [section(W('常用', 'Common'), list(COMMON.map(n => state.rows.find(r => r[1] === n)).filter(Boolean).map(r => lawItem(r)))), 1, 1],
         [section(W('最近修法', 'Just amended'), list(amended.map(c => lawItem(state.byCode.get(c.p), changeText(c, true), freshTag(c))))), 0, 2]
       ],
@@ -846,7 +891,7 @@ async function findAll(q, out) {
       .then(cons => rulingSearchHtml(q, cons, { max: 3, quiet: true }))
       .then(html => {
         const el = $('find-rulings');
-        if (run === findRun && el && html) el.innerHTML = `<div class="lw-find-rulings">${html}</div><a class="q-more q-more-go lw-more-link" href="#tab=rulings&amp;q=${encodeURIComponent(q)}"><span>${W(`在裁判找「${esc(q)}」`, `Search rulings for “${esc(q)}”`)}</span><span class="q-more-chev" aria-hidden="true">›</span></a>`;
+        if (run === findRun && el && html) el.innerHTML = `<div class="lw-find-rulings">${html}</div><a class="q-more q-more-go lw-more-link" href="#tab=laws&amp;side=rulings&amp;q=${encodeURIComponent(q)}"><span>${W(`在裁判找「${esc(q)}」`, `Search rulings for “${esc(q)}”`)}</span><span class="q-more-chev" aria-hidden="true">›</span></a>`;
       })
       .catch(() => {});
   // 行政規則 by name (a ministry's 要點 or 注意事項 has no law of its own to open), and the cities' 地方法規.
@@ -2771,10 +2816,31 @@ let rulingMore = 0;
 let rulingLevel = '';
 let rulingTitle = '';
 let rulingCourt = '';
-const rulingBox = search({ placeholder: W('找判決：釋字號、案號或關鍵字', 'Search rulings: number or words'), onInput: v => ((rulingQuery = v.trim()), (rulingMore = 0), drawRulingList()) });
+const rulingBox = search({ placeholder: W('釋字號、案號或關鍵字', 'Case number or words'), onInput: v => ((rulingQuery = v.trim()), (rulingMore = 0), drawRulingList()) });
 
+// 裁判, 法規's other side: the search on the hero, the courts as tiles under it, then what's new. A
+// court or a topic is a page of the tab (‹ back to the courts). The list keeps its own taps (a month,
+// a level, a 案由, a court, a kind, more) on whichever page it is.
+const rulingList = h('div', { id: 'ruling-list' });
+rulingList.addEventListener('click', e => {
+  const more = e.target.closest('[data-rmore]');
+  if (more) return void ((rulingMore += 60), drawRulingList());
+  const m = e.target.closest('[data-month]');
+  if (m) return void ((rulingMonth = m.dataset.month), (rulingMore = 0), drawRulingList());
+  const lv = e.target.closest('[data-level]');
+  if (lv) return void ((rulingLevel = rulingLevel === lv.dataset.level ? '' : lv.dataset.level), (rulingMore = 0), drawRulingList());
+  const t = e.target.closest('[data-title]');
+  if (t) return void ((rulingTitle = t.dataset.title), (rulingCourt = ''), (rulingMore = 0), t.dataset.title && rulingQuery && ((rulingQuery = ''), (rulingBox.querySelector('input').value = '')), drawRulingList());
+  const c = e.target.closest('[data-court]');
+  if (c) return void ((rulingCourt = c.dataset.court), (rulingTitle = ''), (rulingMore = 0), drawRulingList());
+  const k = e.target.closest('[data-kind]');
+  if (k) return void ((rulingKind = rulingKind === k.dataset.kind ? '' : k.dataset.kind), (rulingMore = 0), drawRulingList());
+});
+// (A court's page opened from a link: back is 裁判's first page, not out of the app.)
+const rulingsBack = () => (history.state?.lwStart ? go('tab=laws&side=rulings') : history.back());
+const rulingPage = () => Boolean(rulingDoor_ || rulingTopic_);
 function drawRulings() {
-  const panel = $('panel-rulings');
+  const panel = $('panel-laws');
   const p = new URLSearchParams(location.hash.slice(1));
   const f = p.get('f') || '';
   rulingDoor_ = COURT_DOORS.some(([id]) => id === f) ? f : '';
@@ -2784,26 +2850,22 @@ function drawRulings() {
   rulingCourt = p.get('c') || '';
   if (p.has('q')) ((rulingQuery = p.get('q')), (rulingBox.querySelector('input').value = rulingQuery));
   rulingMore = 0;
-  if (!panel.firstChild) {
-    const doors = h('div', { class: 'lw-bill-doors five', role: 'tablist' }, COURT_DOORS.map(([id, label, tone]) => h('button', { type: 'button', class: `lw-bdoor ${tone}`, role: 'tab', 'data-door': id, html: `<span class="lw-door-ic">${courtIcon(tone)}</span><small>${esc(label)}</small>`, onclick: () => go(rulingDoor_ === id ? 'tab=rulings' : `tab=rulings&f=${id}`, { replace: true }) })));
-    panel.append(headNode(W('裁判', 'Rulings')), doors, rulingBox, h('div', { id: 'ruling-list' }));
-    wireTitles(panel);
-    panel.addEventListener('click', e => {
-      const more = e.target.closest('[data-rmore]');
-      if (more) return void ((rulingMore += 60), drawRulingList());
-      const m = e.target.closest('[data-month]');
-      if (m) return void ((rulingMonth = m.dataset.month), (rulingMore = 0), drawRulingList());
-      const lv = e.target.closest('[data-level]');
-      if (lv) return void ((rulingLevel = rulingLevel === lv.dataset.level ? '' : lv.dataset.level), (rulingMore = 0), drawRulingList());
-      const t = e.target.closest('[data-title]');
-      if (t) return void ((rulingTitle = t.dataset.title), (rulingCourt = ''), (rulingMore = 0), t.dataset.title && rulingQuery && ((rulingQuery = ''), (rulingBox.querySelector('input').value = '')), drawRulingList());
-      const c = e.target.closest('[data-court]');
-      if (c) return void ((rulingCourt = c.dataset.court), (rulingTitle = ''), (rulingMore = 0), drawRulingList());
-      const k = e.target.closest('[data-kind]');
-      if (k) return void ((rulingKind = rulingKind === k.dataset.kind ? '' : k.dataset.kind), (rulingMore = 0), drawRulingList());
-    });
-  }
+  if (rulingPage()) {
+    const back = h('button', { class: 'lw-back lw-back-row', type: 'button', 'aria-label': W('返回', 'Back'), html: ICON.back, onclick: rulingsBack });
+    const kind = rulingDoor_ && COURT_DOORS.find(([id]) => id === rulingDoor_)[2];
+    // (A court's page searches that court; a topic's lists what's on it.)
+    panel.replaceChildren(...[back, headNode(kind ? courtName(kind) : topicName(rulingTopic_, en)), kind ? rulingBox : null, rulingList].filter(Boolean));
+  } else panel.replaceChildren(...lawsTop('rulings'), findHero('rulings'), rulingList);
+  wireTitles(panel);
   drawRulingList();
+}
+// The courts as tiles (each its page): how many of each Law holds.
+const COURT_TILE = { cons: W('憲法法庭', 'Const. Court'), interp: W('大法官解釋', 'Interpretations'), tps: W('最高法院', 'Supreme Court'), tpa: W('最高行政法院', 'Admin. Court'), low: W('各級法院', 'Lower courts') };
+function courtTiles(cons, months, lowIx) {
+  const sum = i => months.reduce((t, m) => t + (m[i] || 0), 0);
+  const n = { cons: cons.items.filter(r => r[0].startsWith('j')).length, interp: cons.items.filter(r => r[0].startsWith('s')).length, TPS: sum(1), TPA: sum(2), low: lowIx?.n || 0 };
+  const unit = { cons: '件', interp: '號', TPS: '則', TPA: '則', low: '則' };
+  return kitUI.tileGridHtml?.(COURT_DOORS.map(([id, , kind]) => ({ icon: courtIcon(kind), color: `var(--lw-${kind}-s)`, name: COURT_TILE[kind], line: n[id] ? W(`${n[id].toLocaleString()} ${unit[id]}`, n[id].toLocaleString()) : '\u00a0', href: `#tab=laws&side=rulings&f=${id}` })), { cls: 'lw-courts' }) || '';
 }
 
 let rulingRun = 0;
@@ -2811,7 +2873,6 @@ async function drawRulingList() {
   const out = $('ruling-list');
   if (!out) return;
   const run = ++rulingRun;
-  document.querySelectorAll('#panel-rulings [data-door]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.door === rulingDoor_)));
   if (!out.firstChild) out.innerHTML = `<div class="lw-rail">${'<span class="lw-bill q-skel"></span>'.repeat(3)}</div>`;
   let cons;
   try {
@@ -2825,8 +2886,8 @@ async function drawRulingList() {
     const html = await lowHtml();
     return void (run === rulingRun && paint(out, html));
   }
-  // (A search read slowly isn't painted over a newer one, or the list after it was cleared.)
-  if (rulingQuery) {
+  // (A search read slowly isn't painted over a newer one, or the list after it was cleared. A topic's page has no field.)
+  if (rulingQuery && !rulingTopic_) {
     const html = await rulingSearchHtml(rulingQuery, cons, { door: rulingDoor_ });
     return void (run === rulingRun && paint(out, html));
   }
@@ -2867,7 +2928,7 @@ async function drawRulingList() {
     return;
   }
   // A topic: 憲法法庭's on it, then the top courts' of the last two months.
-  const topicChips = `<div class="q-chips lw-chips">${Object.keys(TOPICS).map(id => `<a class="q-chip lw-tchip" style="--t:${TOPICS[id].color}" href="#tab=rulings${id === rulingTopic_ ? '' : `&amp;topic=${id}`}" aria-pressed="${id === rulingTopic_}"><i></i>${esc(topicName(id, en))}</a>`).join('')}</div>`;
+  const topicChips = `<div class="q-chips lw-chips">${Object.keys(TOPICS).map(id => `<a class="q-chip lw-tchip" style="--t:${TOPICS[id].color}" href="#tab=laws&amp;side=rulings${id === rulingTopic_ ? '' : `&amp;topic=${id}`}" aria-pressed="${id === rulingTopic_}"><i></i>${esc(topicName(id, en))}</a>`).join('')}</div>`;
   if (rulingTopic_) {
     const consOn = cons.items.filter(r => rulingTopic(r[4]) === rulingTopic_);
     let court = [];
@@ -2887,17 +2948,19 @@ async function drawRulingList() {
   const landmarks = Object.entries(cons.cited).filter(([id]) => cons.byId.has(id)).sort((a, b) => b[1].length - a[1].length).slice(0, 8).map(([id]) => cons.byId.get(id));
   const court = state.latestRulings;
   const by = c => court.filter(r => courtOf(r[0]) === c).slice(0, 4);
-  const low = (await lowIndex().catch(() => null))?.latest || [];
+  const [lowIx, months] = await Promise.all([lowIndex().catch(() => null), rulingMonths().then(m => m.months || [], () => [])]);
+  const low = lowIx?.latest || [];
   if (run !== rulingRun) return;
+  refreshSideLine();
   if (!judgments.length && !court.length) return void paint(out, emptyRulings());
-  // (Wide: 憲法法庭 and what came of it on the left, the courts on the right.)
-  paint(out, cols([
-    [section(W('憲法法庭最新判決', 'Constitutional Court, latest'), rail(judgments.map(rulingCard)), { more: W('全部', 'All'), moreHref: '#tab=rulings&f=cons' }), 0],
+  // (The courts first, as tiles; wide: 憲法法庭 and what came of it on the left, the courts on the right.)
+  paint(out, courtTiles(cons, months, lowIx) + cols([
+    [section(W('憲法法庭最新判決', 'Constitutional Court, latest'), rail(judgments.map(rulingCard)), { more: W('全部', 'All'), moreHref: '#tab=laws&side=rulings&f=cons' }), 0],
     [section(W('判決之後，立法院在修', 'Rulings now in bills'), answered.length ? `<div class="lw-list">${answered.map(r => answeredRow(r)).join('')}</div>` : ''), 0],
-    [section(W('最高法院', 'Supreme Court'), list(by('TPS').map(r => rulingRow(r))), { more: W('更多', 'More'), moreHref: '#tab=rulings&f=TPS' }), 1],
-    [section(W('最高行政法院', 'Admin. Court'), list(by('TPA').map(r => rulingRow(r))), { more: W('更多', 'More'), moreHref: '#tab=rulings&f=TPA' }), 1],
-    [low.length ? section(W('高等法院・地方法院', 'High and district courts'), list(low.slice(0, 4).map(r => rulingRow(r))), { more: W('更多', 'More'), moreHref: '#tab=rulings&f=low' }) : '', 1],
-    [section(W('最常被引用的解釋', 'Most cited'), list(landmarks.slice(0, 6).map(r => rulingRow(r, { sub: W(`${consLabel(r[0])} · 後來 ${cons.cited[r[0]].length} 件引用`, `${consLabel(r[0], en)} · cited ${cons.cited[r[0]].length} times`) }))), { more: W('全部', 'All'), moreHref: '#tab=rulings&f=interp' }), 0],
+    [section(W('最高法院', 'Supreme Court'), list(by('TPS').map(r => rulingRow(r))), { more: W('更多', 'More'), moreHref: '#tab=laws&side=rulings&f=TPS' }), 1],
+    [section(W('最高行政法院', 'Admin. Court'), list(by('TPA').map(r => rulingRow(r))), { more: W('更多', 'More'), moreHref: '#tab=laws&side=rulings&f=TPA' }), 1],
+    [low.length ? section(W('高等法院・地方法院', 'High and district courts'), list(low.slice(0, 4).map(r => rulingRow(r))), { more: W('更多', 'More'), moreHref: '#tab=laws&side=rulings&f=low' }) : '', 1],
+    [section(W('最常被引用的解釋', 'Most cited'), list(landmarks.slice(0, 6).map(r => rulingRow(r, { sub: W(`${consLabel(r[0])} · 後來 ${cons.cited[r[0]].length} 件引用`, `${consLabel(r[0], en)} · cited ${cons.cited[r[0]].length} times`) }))), { more: W('全部', 'All'), moreHref: '#tab=laws&side=rulings&f=interp' }), 0],
     [section(W('依主題', 'By topic'), topicChips.replace('q-chips lw-chips', 'q-chips lw-chips q-balance')), 1]
   ]));
 }
@@ -2991,7 +3054,7 @@ async function rulingSearchHtml(q, cons, { door = '', max = 30, quiet = false } 
     try {
       lowTitles = (await lowIndex()).titles.filter(([t]) => hit(t)).slice(0, 6);
     } catch {}
-  const html = (jumpRow ? section(W('直接打開', 'Go to'), list([rulingRow(jumpRow)])) : '') + (consHits.length ? section(W('憲法法庭', 'Constitutional Court'), list(consHits.map(r => rulingRow(r)))) : '') + (court.length ? section(W('最高法院・最高行政法院', 'Top courts'), rowsOf(court)) : '') + (lowTitles.length ? section(W('高等法院・地方法院，依案由', 'High and district courts, by matter'), list(lowTitles.map(([t, n]) => `<a class="lw-row" href="#tab=rulings&amp;f=low&amp;t=${esc(encodeURIComponent(t))}">${courtTile('low')}<span class="lw-row-text"><span class="lw-row-name${fit(t, 13)}">${esc(t)}</span><small>${W(`${n.toLocaleString()} 則判決`, `${n.toLocaleString()} judgments`)}</small></span></a>`))) : '');
+  const html = (jumpRow ? section(W('直接打開', 'Go to'), list([rulingRow(jumpRow)])) : '') + (consHits.length ? section(W('憲法法庭', 'Constitutional Court'), list(consHits.map(r => rulingRow(r)))) : '') + (court.length ? section(W('最高法院・最高行政法院', 'Top courts'), rowsOf(court)) : '') + (lowTitles.length ? section(W('高等法院・地方法院，依案由', 'High and district courts, by matter'), list(lowTitles.map(([t, n]) => `<a class="lw-row" href="#tab=laws&amp;side=rulings&amp;f=low&amp;t=${esc(encodeURIComponent(t))}">${courtTile('low')}<span class="lw-row-text"><span class="lw-row-name${fit(t, 13)}">${esc(t)}</span><small>${W(`${n.toLocaleString()} 則判決`, `${n.toLocaleString()} judgments`)}</small></span></a>`))) : '');
   if (quiet) return html;
   return html || emptyNote(W('找不到符合的裁判', 'No rulings found'), W('試試釋字號（748）、案號（115台上4682）或案由的字', 'Try an interpretation number (748), a case number or words in its matter'));
 }
@@ -3100,6 +3163,8 @@ let billFilter = 'moving';
 let lyDoor = 'moving';
 let billQuery = '';
 let billStep = -1;
+// 立法's line of facts: 立法院 today (今天 8 場會議, 開會中 · 2 場直播), from the agenda once read.
+let billsLine = '';
 let billMore = {};
 const billBox = search({ placeholder: W('搜尋法案，例如「長照」', 'Search bills'), onInput: v => ((billQuery = v.trim()), (billMore = {}), drawBillList()) });
 
@@ -3114,7 +3179,11 @@ function drawBills() {
     const doors = h('div', { class: 'lw-bill-doors', role: 'tablist' }, BILL_DOORS.filter(([id]) => id !== 'council').map(([id, label, tone]) => h('button', { type: 'button', class: `lw-bdoor ${tone}`, role: 'tab', 'data-door': id, html: `<span class="lw-door-ic">${DOOR_ICON[id]}</span><small>${esc(label)}</small>`, onclick: e => keepPlace(e.currentTarget, () => setBillFilter(id === 'bills' ? 'moving' : id)) })));
     const chips = h('div', { class: 'q-chips lw-chips', id: 'bill-stages', role: 'tablist' }, BILL_FILTERS.map(([id, label]) => h('button', { type: 'button', class: 'q-chip', role: 'tab', 'data-f': id, text: label, onclick: e => keepPlace(e.currentTarget, () => setBillFilter(id)) })));
     // The stage chips sit above 這週 so a tap never moves them.
-    panel.append(headNode(W('立法', 'Bills')), scope, doors, billBox, h('div', { id: 'bill-funnel' }), chips, h('div', { id: 'bill-digest' }), h('div', { id: 'bill-list' }));
+    // (The funnel is the tab's hero: the kit's card in Law's colour, the term's bills step by step.)
+    panel.append(headNode(W('立法', 'Bills')), scope, doors, billBox, h('div', { id: 'bill-funnel', class: 'q-hero-card lw-funnel-hero' }), chips, h('div', { id: 'bill-digest' }), h('div', { id: 'bill-list' }));
+    agendaData()
+      .then(a => ((billsLine = lyText(a).t), doorOf(billFilter) !== 'council' && setHeadLine(panel, billsLine)))
+      .catch(() => {});
     // 議程's days: a swipe across the list for the day either side; on any other door the list never follows a
     // finger that leads nowhere (議會's own 議程 swipes its days: councilAgenda).
     const agendaNext = dir => billFilter === 'agenda' && billStep < 0 && dayStep(agendaDays, agendaDay, dir);
@@ -3221,6 +3290,7 @@ function drawBillList() {
   if (door !== 'council') lyDoor = billFilter;
   const scope = document.querySelector('#panel-bills .lw-scope');
   scope?.set?.(door === 'council' ? 'local' : 'ly');
+  setHeadLine($('panel-bills'), door === 'council' ? '' : billsLine);
   const doors = document.querySelector('#panel-bills .lw-bill-doors');
   if (doors) doors.hidden = door === 'council';
   const input = billBox.querySelector('input');
@@ -3581,12 +3651,26 @@ function drawMine() {
   ]);
   // Only recent laws so far: say what ☆ adds, under them.
   const nothingFollowed = !items.length && !laws.length && !marks.length && !news.length && !Object.keys(m.people || {}).length && !Object.keys(m.cc || {}).length;
+  // The hero: how much of what's followed moved since the last look (or this week), and what's followed.
+  const reps = Object.keys(m.people || {}).length + Object.keys(m.cc || {}).length;
+  const fresh = moved.length + changedLaws.filter(c => state.byCode.has(c.p)).length;
+  const parts = [[items.length, '法案', 'bills'], [laws.length, '法規', 'laws'], [reps, '民代', 'reps'], [marks.length, '書籤', 'bookmarks']].filter(([n]) => n).map(([n, zh, e]) => W(`${zh} ${n}`, `${n} ${e}`));
+  const heroHtml = nothingFollowed
+    ? ''
+    : kitUI.heroCardHtml?.({
+        icon: ICON.star,
+        eyebrow: W(`你追蹤的 ${items.length + laws.length + reps} 項`, `${items.length + laws.length + reps} followed`),
+        // (A count is the big answer; none, a quieter line.)
+        ...(fresh ? { big: W(`${fresh} 件新進度`, `${fresh} new`) } : { title: week.length ? W(`這週 ${week.length} 件有動靜`, `${week.length} moved this week`) : W('沒有新進度', 'Nothing new since you looked') }),
+        sub: parts.join(' · ')
+      }) || '';
+  const mineLine = m.recent.length ? W(`最近看過 ${Math.min(6, m.recent.length)} 部`, `${Math.min(6, m.recent.length)} opened lately`) : '';
   const hint = `<div class="lw-mine-hint"><span class="lw-orb star sm">${ICON.star}</span><div><strong>${W('追蹤法規和法案', 'Follow laws and bills')}</strong><p>${W('按 ☆，修法和審議進度會出現在這裡', 'Tap ☆: amendments and progress show here')}</p></div></div>`;
   paint(
     $('panel-mine'),
-    pageHead(W('我的', 'Mine')) +
-    ((html && (nothingFollowed ? html + hint : html)) ||
-      emptyHtml({ icon: 'star', title: W('追蹤法規和法案', 'Follow laws and bills'), body: W('按 ☆，修法和進度會出現在這裡', 'Tap ☆ to see changes and progress here'), action: `<div class="lw-empty-acts"><a class="q-btn primary" href="#tab=bills">${W('看立法動態', 'See bills')}</a><a class="q-btn" href="#tab=laws">${W('瀏覽法規', 'Browse laws')}</a></div>`, cls: 'lw-mine-empty' }))
+    pageHead(W('我的', 'Mine'), '', nothingFollowed ? '' : mineLine) +
+    ((html && (nothingFollowed ? html + hint : heroHtml + html)) ||
+      emptyHtml({ icon: 'star', title: W('追蹤法規和法案', 'Follow laws and bills'), body: W('按 ☆，修法和進度會出現在這裡', 'Tap ☆ to see changes and progress here'), action: `<div class="lw-empty-acts"><a class="q-btn primary" href="#tab=bills">${W('看立法動態', 'See bills')}</a><a class="q-btn" href="#tab=laws">${W('瀏覽法規', 'Browse laws')}</a></div>`, art: 'law-follow', cls: 'lw-mine-empty' }))
   );
   wireTitles($('panel-mine'));
   badge();
@@ -5854,7 +5938,7 @@ async function start() {
   const latestReady = Promise.all([
     data('rulings/latest.json').then(r => (state.latestRulings = r.rulings || [])).catch(() => {}),
     consData().then(c => (state.consTop = c.items.filter(r => r[0].startsWith('j')).slice(0, 2))).catch(() => {})
-  ]).then(() => state.tab === 'home' && drawHome());
+  ]).then(() => (state.tab === 'home' ? drawHome() : refreshSideLine()));
   // The followed legislators' news, for the badge.
   if (Object.keys(state.mine.people || {}).length && state.tab !== 'mine') trackedFeeds(state.mine).catch(() => {});
   if (Object.keys(state.mine.cc || {}).length && state.tab !== 'mine') trackedCC(state.mine).catch(() => {});
@@ -5872,7 +5956,7 @@ async function start() {
   await route();
   // The loading screen lifts on a finished screen: home's and 立法's cards
   // drawn (kept files come at once; a slow first open waits 4 s at most).
-  const firstNeeds = { home: [itemsReady, changesReady, latestReady], rulings: [latestReady, itemsReady], bills: [itemsReady], mine: [itemsReady, changesReady] }[state.tab] || [];
+  const firstNeeds = { home: [itemsReady, changesReady, latestReady], laws: lawSide === 'rulings' ? [latestReady, itemsReady] : [], bills: [itemsReady], mine: [itemsReady, changesReady] }[state.tab] || [];
   await Promise.race([Promise.all(firstNeeds), new Promise(r => setTimeout(r, 4000))]);
   $('loading')?.setAttribute('hidden', '');
 }

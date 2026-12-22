@@ -118,8 +118,8 @@ html.q-kb #panel-ask::after {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--t) 16%, transparent);
-  color: var(--t);
+  background: color-mix(in oklab, var(--t) 84%, #000);
+  color: #fff;
 }
 .lw-tile svg {
   width: 22px;
@@ -571,56 +571,6 @@ html.q-kb #panel-ask::after {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* Three across; the last row's leftovers share it, so the grid has no hole. */
-.lw-topics {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-}
-.lw-topics > * {
-  grid-column: span 2;
-}
-.lw-topics > :last-child:nth-child(3n + 1) {
-  grid-column: 1 / -1;
-}
-.lw-topics > :nth-last-child(2):nth-child(3n + 1),
-.lw-topics > :last-child:nth-child(3n + 2) {
-  grid-column: span 3;
-}
-.lw-topic {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-  min-width: 0;
-  padding: 12px;
-  border-radius: var(--q-r-card);
-  background: var(--q-surface);
-  color: var(--q-label);
-  text-decoration: none;
-}
-.lw-topic > span {
-  max-width: 100%;
-  overflow: hidden;
-  font: 600 14px/18px var(--q-font);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-/* English topic names run longer: two lines, never cut. */
-:lang(en) .lw-topic > span.q-wrapped {
-  font-size: 13px;
-  white-space: normal;
-  overflow-wrap: normal;
-  text-overflow: clip;
-  hyphens: auto;
-  -webkit-hyphens: auto;
-  text-wrap: balance;
-}
-.lw-topic small {
-  margin-top: -6px;
-  color: var(--q-label-2);
-  font: var(--q-t-caption);
-}
-
 /* ---- 追蹤 empty, and other empties ---- */
 .lw-ask-empty {
   display: grid;
@@ -2060,10 +2010,83 @@ button.lw-row {
   color: var(--q-label-2);
   font: var(--q-t-footnote);
 }
+/* 立法's hero: the term's funnel on the kit's card, its words and bars in the card's own colours. */
+#bill-funnel.lw-funnel-hero:empty {
+  display: none;
+}
+.lw-funnel-hero {
+  gap: 6px;
+  margin: 4px 0 12px;
+  padding-bottom: 10px;
+}
+.lw-funnel-hero .lw-funnel-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--q-hc-quiet);
+  font: 600 15px/20px var(--q-font);
+}
+.lw-funnel-hero .lw-funnel-cap .lw-how {
+  margin: 0;
+  color: var(--q-hc-on);
+  font: 600 14px/20px var(--q-font);
+}
+.lw-funnel-hero .lw-how::after {
+  color: var(--q-hc-quiet);
+}
+.lw-funnel-hero .lw-funnel {
+  margin: 0;
+  padding: 8px 0 0;
+  background: none;
+}
+.lw-funnel-hero .lw-funnel-col {
+  color: var(--q-hc-on);
+}
+.lw-funnel-hero .lw-funnel-col b {
+  font: 700 19px/24px var(--q-font);
+}
+.lw-funnel-hero .lw-funnel-col span {
+  color: var(--q-hc-on);
+  font-size: 13px;
+  line-height: 16px;
+}
+.lw-funnel-hero .lw-funnel-col small {
+  margin-bottom: 0;
+  color: var(--q-hc-quiet);
+}
+.lw-funnel-hero .lw-funnel .lw-funnel-col i,
+.lw-funnel-hero .lw-funnel .lw-funnel-col:last-child i,
+.lw-funnel-hero .lw-funnel .lw-funnel-col:nth-child(n + 5) i {
+  background: color-mix(in oklab, var(--q-hc-on) 34%, var(--q-hc-a));
+}
+.lw-funnel-hero .lw-funnel .lw-funnel-col.on i,
+.lw-funnel-hero .lw-funnel .lw-funnel-col:last-child.on i,
+.lw-funnel-hero .lw-funnel .lw-funnel-col:nth-child(n + 5).on i {
+  background: var(--q-hc-on);
+}
+/* (A narrow phone: a little less padding and gap, the steps' names at 11: 1st reading whole at 320.) */
+@media (max-width: 359px) {
+  #bill-funnel.lw-funnel-hero {
+    padding-inline: 14px;
+  }
+  .lw-funnel-hero .lw-funnel {
+    gap: 4px;
+  }
+  .lw-funnel-hero .lw-funnel-col span {
+    font-size: 11px;
+    line-height: 14px;
+  }
+}
 
 /* 問法律: the title with 對話紀錄 and 新對話 beside it; the saved chats sheet. */
-.lw-ask-head {
+#panel-ask > .lw-ask-head {
+  display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
 }
 .lw-ask-tools {
   display: flex;
@@ -3346,6 +3369,48 @@ details.lw-bud-row[open] > summary {
   cursor: pointer;
 }
 .lw-quick-q svg { width: 15px; height: 15px; color: var(--q-indigo); }
+/* 法規 | 裁判, then the side's search on the hero (DESIGN §11): the field white on the app's colour; on
+   法規's the everyday questions to tap, each on the hero's well. */
+.lw-side {
+  margin-bottom: 12px;
+}
+.lw-find-hero {
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.lw-find-hero .q-search {
+  min-height: 52px;
+  padding-left: 42px;
+  border-radius: 16px;
+  background: #fff;
+}
+.lw-find-hero .q-search::before {
+  left: 15px;
+  width: 20px;
+  height: 20px;
+  background: var(--q-hc-a);
+}
+.lw-find-hero .q-search input {
+  height: 52px;
+  color: #111318;
+}
+.lw-find-hero .q-search input::placeholder {
+  color: #5f6470;
+}
+.lw-find-hero .q-search-clear {
+  background: #9aa0ab;
+  color: #fff;
+}
+.lw-find-hero .lw-quick {
+  margin: 0;
+}
+.lw-find-hero .lw-quick-q {
+  background: var(--q-hc-well);
+  color: var(--q-hc-on);
+}
+.lw-find-hero .lw-quick-q svg {
+  color: var(--q-hc-quiet);
+}
 #bill-stages[hidden],
 #bill-funnel[hidden] { display: none; }
 
@@ -3842,28 +3907,36 @@ details.lw-bud-row[open] > summary .lw-bud-line::after {
   --lw-tpa: #2dd4bf;
   --lw-low: #fb923c;
 }
+:root {
+  --lw-cons-s: #7c3aed;
+  --lw-interp-s: #a16207;
+  --lw-tps-s: #4f46e5;
+  --lw-tpa-s: #0f766e;
+  --lw-low-s: #b45309;
+}
 .lw-ctile {
-  --c: var(--lw-tps);
+  --cs: var(--lw-tps-s);
   flex: none;
   display: grid;
   place-items: center;
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--c) 16%, transparent);
-  color: var(--c);
+  background: var(--cs);
+  color: #fff;
 }
+.lw-ctile.cons { --cs: var(--lw-cons-s); }
+.lw-ctile.interp { --cs: var(--lw-interp-s); }
+.lw-ctile.tpa { --cs: var(--lw-tpa-s); }
+.lw-ctile.low { --cs: var(--lw-low-s); }
 .lw-ctile.sm { width: 32px; height: 32px; border-radius: 9px; }
 .lw-ctile svg { width: 18px; height: 18px; }
-.lw-ctile.cons, .lw-bdoor.cons, .lw-ruling.cons, .lw-block.cons, .lw-jd-hero.cons, .lw-strip.cons { --c: var(--lw-cons); }
-.lw-ctile.interp, .lw-bdoor.interp, .lw-ruling.interp { --c: var(--lw-interp); }
-.lw-ctile.tps, .lw-bdoor.tps, .lw-ruling.tps { --c: var(--lw-tps); }
-.lw-ctile.tpa, .lw-bdoor.tpa, .lw-ruling.tpa { --c: var(--lw-tpa); }
+.lw-ruling.cons, .lw-block.cons, .lw-jd-hero.cons, .lw-strip.cons { --c: var(--lw-cons); }
+.lw-ruling.interp { --c: var(--lw-interp); }
+.lw-ruling.tps { --c: var(--lw-tps); }
+.lw-ruling.tpa { --c: var(--lw-tpa); }
 .lw-ruling .lw-bill-stage.court { color: var(--c, var(--q-label)); }
-.lw-ctile.low, .lw-bdoor.low, .lw-ruling.low { --c: var(--lw-low); }
-.lw-bill-doors.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.lw-bill-doors.five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.lw-bill-doors.five .lw-bdoor small { font-size: 11px; white-space: nowrap; }
+.lw-ruling.low { --c: var(--lw-low); }
 .lw-low-head { margin: 4px 2px 10px; color: var(--q-label-2); font: 400 13px/18px var(--q-font); }
 .lw-low-head b { color: var(--q-label); font-variant-numeric: tabular-nums; }
 .lw-titles .q-chip small { margin-left: 4px; color: var(--q-label-3); font-variant-numeric: tabular-nums; }
@@ -4804,21 +4877,21 @@ a.lw-h-art {
 :root.q-w3 .lw-list:has(> :nth-child(6)):not(.lw-col .lw-list, dialog .lw-list, .lw-law-side .lw-list) > :nth-child(3n + 1) {
   box-shadow: none;
 }
-/* 立法 and 裁判: the doors and the search side by side across the top. */
-:root.q-wide :is(#panel-bills, #panel-rulings) {
+/* 立法: the doors and the search side by side across the top. */
+:root.q-wide #panel-bills {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   column-gap: var(--q-s-5, 24px);
   align-items: center;
 }
-:root.q-wide :is(#panel-bills, #panel-rulings) > * {
+:root.q-wide #panel-bills > * {
   grid-column: 1 / -1;
   min-width: 0;
 }
-:root.q-wide :is(#panel-bills, #panel-rulings) > .lw-bill-doors {
+:root.q-wide #panel-bills > .lw-bill-doors {
   grid-column: 1;
 }
-:root.q-wide :is(#panel-bills, #panel-rulings) > .q-search {
+:root.q-wide #panel-bills > .q-search {
   grid-column: 2;
   margin-block: 4px 12px;
 }
@@ -5125,21 +5198,6 @@ button.lw-track-head { width: 100%; box-sizing: border-box; margin: 0; border: 0
 .lw-rule-foot {
   margin-top: 24px;
 }
-/* The four kinds: two by two on a phone, four across with room. */
-.lw-topics.lw-kinds > :nth-child(n) {
-  grid-column: span 3;
-}
-:root.q-wide .lw-topics.lw-kinds {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-:root.q-wide .lw-topics.lw-kinds > :nth-child(n) {
-  grid-column: span 1;
-}
-/* Beside other columns a kind's English name (Regulations) has no room four across: two by two. */
-:root.q-wide:lang(en) .lw-cols .lw-topics.lw-kinds {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 /* 看法案: the bill's news, drawn only when there is some. */
 
 /* 拍合約幫你看's row atop 問法律's start (contractAsk). */
@@ -5161,7 +5219,8 @@ button.lw-track-head { width: 100%; box-sizing: border-box; margin: 0; border: 0
 .lw-asks { display: grid; gap: 8px; margin: 12px 0 4px; }
 .lw-ask { border-radius: var(--q-r-cell); background: var(--q-surface); }
 .lw-ask[hidden] { display: none; }
-.lw-ask-head {
+/* (Only a section's own head: 問法律's title row is a .lw-ask-head too, and took this width and padding past the screen.) */
+.lw-ask > .lw-ask-head {
   display: flex;
   gap: 12px;
   align-items: center;
@@ -5483,16 +5542,10 @@ html[data-app][data-app] .lw-cover-art small { color: rgba(255, 255, 255, 0.82);
 
 /* ---- The lead: a solid block in the app's colour ---- */
 html[data-app] .nv-find {
-  --nv-ink: color-mix(in oklab, var(--q-accent) 72%, #000);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   min-width: 0;
   margin-top: 8px;
   padding: 22px 16px 16px;
-  border-radius: var(--q-r-card, 22px);
-  background: var(--nv-ink);
-  color: #fff;
 }
 html[data-app] .nv-find-head {
   display: grid;
@@ -5501,14 +5554,14 @@ html[data-app] .nv-find-head {
   padding: 0 2px;
 }
 html[data-app] .nv-find-title {
-  color: #fff;
+  color: var(--q-hc-on);
   font: 800 28px/34px var(--q-font);
   letter-spacing: -0.3px;
   word-break: keep-all;
   text-wrap: balance;
 }
 html[data-app] .nv-find-sub {
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--q-hc-quiet);
   font: 500 15px/21px var(--q-font);
   word-break: keep-all;
   text-wrap: balance;
@@ -5525,7 +5578,7 @@ html[data-app] .nv-find-field {
 html[data-app] .nv-find-icon {
   display: grid;
   flex: none;
-  color: var(--nv-ink);
+  color: var(--q-hc-a);
 }
 html[data-app] .nv-find-icon svg {
   width: 22px;
@@ -5569,9 +5622,9 @@ html[data-app] .nv-way {
   padding: 10px 4px;
   border: 0;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--q-hc-well);
   box-shadow: none;
-  color: #fff;
+  color: var(--q-hc-on);
   font: 700 15px/18px var(--q-font);
 }
 html[data-app] .nv-way i {
@@ -5588,8 +5641,8 @@ html[data-app] .nv-way span {
   text-overflow: ellipsis;
 }
 html[data-app] .nv-way.is-ask {
-  background: #fff;
-  color: var(--nv-ink);
+  background: var(--q-hc-on);
+  color: var(--q-hc-a);
   --q-ai: currentColor;
   --q-ai-2: currentColor;
 }
@@ -5624,8 +5677,6 @@ html[data-app] :is(.nv-ask, .nv-topic) .lw-tile {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: color-mix(in oklab, var(--t) 84%, #000);
-  color: #fff;
 }
 html[data-app] :is(.nv-ask, .nv-topic) .lw-tile svg {
   width: 20px;
@@ -5709,13 +5760,24 @@ html[data-app] .nv-topic small {
   font: 500 13px/1 var(--q-font);
   font-variant-numeric: tabular-nums;
 }
+/* (A narrow phone: the count goes and the tile, the gaps and the padding give the name room,
+   which the kit's .q-fit shrinks the last bit: Housing & land whole at 320.) */
 @media (max-width: 359px) {
+  html[data-app] .nv-topic {
+    gap: 8px;
+    padding: 0 8px;
+  }
+  html[data-app] .nv-topic .lw-tile {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
   html[data-app] .nv-topic small {
     display: none;
   }
   html[data-app] .nv-find-title {
-    font-size: 25px;
-    line-height: 31px;
+    font-size: 24px;
+    line-height: 30px;
   }
 }
 
@@ -5753,12 +5815,9 @@ html[data-app][data-app] .lw-cover-art svg {
   color: color-mix(in srgb, var(--t) 80%, var(--q-label));
 }
 
-/* ---- 最新動態 and 繼續閱讀: rows of one line each ---- */
+/* ---- 最新動態 and 繼續閱讀: a row's line under its name (wrapping on a narrow phone, never cut) ---- */
 html[data-app] .lw-row .nv-one {
   display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 /* (A law's or a ruling's name whole, two lines at most: MAP.md "Names".) */
 html[data-app] .lw-row .nv-two {

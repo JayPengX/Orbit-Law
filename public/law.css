@@ -668,7 +668,7 @@ html.q-kb #panel-ask::after {
   min-width: 0;
 }
 .lw-bar .lw-title h2 {
-  transition: opacity 0.2s;
+  transition: opacity var(--q-dur-quick, 0.18s);
 }
 /* A law read over where you are (問法律, a sheet): the reader in a full sheet,
    its own bar the sheet's head (✕ where ‹ is in 法規), the sheet's colour. */
@@ -1322,7 +1322,7 @@ a.lw-art-chip {
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: rotate(45deg) translateY(-2px);
-  transition: transform 0.2s;
+  transition: transform var(--q-dur-quick, 0.18s);
 }
 .lw-why[open] summary::after {
   transform: rotate(-135deg) translateY(-2px);
@@ -1357,7 +1357,7 @@ a.lw-art-chip {
   border-right: 2px solid var(--q-label-3);
   border-bottom: 2px solid var(--q-label-3);
   transform: rotate(45deg) translateY(-2px);
-  transition: transform 0.2s;
+  transition: transform var(--q-dur-quick, 0.18s);
 }
 .lw-fold[open] > summary::after {
   transform: rotate(-135deg) translateY(-2px);
@@ -3877,7 +3877,7 @@ details.lw-bud-row > summary .lw-bud-line::after {
   border: solid var(--q-label-3, var(--q-label-2));
   border-width: 0 2px 2px 0;
   transform: rotate(-45deg);
-  transition: transform 0.2s;
+  transition: transform var(--q-dur-quick, 0.18s);
 }
 details.lw-bud-row[open] > summary .lw-bud-line::after {
   transform: rotate(45deg);
@@ -5490,7 +5490,7 @@ button.lw-track-head { width: 100%; box-sizing: border-box; margin: 0; border: 0
 
 /* Keep the source still while the explanation arrives. */
 @media (prefers-reduced-motion: no-preference) {
-  .lw-x-gist:not(:has(.q-skel)), .lw-x-part { animation: lw-answer 160ms ease-out; }
+  .lw-x-gist:not(:has(.q-skel)), .lw-x-part { animation: lw-answer var(--q-dur-quick, 0.18s) ease-out; }
 }
 @keyframes lw-answer { from { opacity: 0; } }
 

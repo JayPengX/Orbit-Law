@@ -28,7 +28,7 @@ export function passFetch(s, fetcher = globalThis.fetch) {
 async function post(body, fetcher) {
   // (測試工具 aiFail: the route's error, nothing sent; testing.mjs.)
   const fail = globalThis.ORBIT_TEST?.flags?.aiFail;
-  if (fail) return { error: fail, left: 0 };
+  if (fail) return { error: fail };
   let r;
   try {
     r = await fetcher(ASK_URL, { method: 'POST', body: JSON.stringify(body) });
@@ -37,7 +37,7 @@ async function post(body, fetcher) {
     return { error: globalThis.navigator?.onLine === false ? 'offline' : 'failed' };
   }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) return { error: typeof j.error === 'string' ? j.error : `http${r.status}`, left: j.left };
+  if (!r.ok) return { error: typeof j.error === 'string' ? j.error : `http${r.status}` };
   if (typeof j.covered !== 'boolean') return { error: 'bad' };
   return j;
 }
@@ -62,7 +62,7 @@ export async function askLaw({ p, arts, q = '', lang = 'zh' }, fetcher = globalT
         terms: list(j.terms, 3).map(x => ({ term: str(x?.term), means: str(x?.means) })).filter(x => x.term && x.means),
         related: list(j.related, 4).filter(r => /^[A-Z]\d{7}$/.test(r?.p) && /^\d{1,4}(-\d{1,3})?$/.test(r?.k)).map(r => ({ p: r.p, n: str(r.n), k: r.k, why: str(r.why) }))
       };
-  return { answer: String(j.answer || ''), points, covered: Boolean(j.covered) && points.length > 0, cached: Boolean(j.cached), left: j.left, ...more };
+  return { answer: String(j.answer || ''), points, covered: Boolean(j.covered) && points.length > 0, cached: Boolean(j.cached), ...more };
 }
 
 // A bill's 對照表 in plain words: what it changes (a line for what works
@@ -71,7 +71,7 @@ export async function askBill({ bill, lang = 'zh' }, fetcher = globalThis.fetch)
   const j = await post({ mode: 'bill', bill: String(bill), lang }, fetcher);
   if (j.error) return j;
   const changes = (Array.isArray(j.changes) ? j.changes : []).slice(0, 8).map(c => ({ text: String(c?.text || ''), articles: (Array.isArray(c?.articles) ? c.articles : []).slice(0, 6).map(String).filter(Boolean) })).filter(c => c.text);
-  return { answer: String(j.answer || ''), changes, who: (Array.isArray(j.who) ? j.who : []).slice(0, 4).map(String).filter(Boolean), covered: Boolean(j.covered) && (changes.length > 0 || Boolean(j.answer)), left: j.left };
+  return { answer: String(j.answer || ''), changes, who: (Array.isArray(j.who) ? j.who : []).slice(0, 4).map(String).filter(Boolean), covered: Boolean(j.covered) && (changes.length > 0 || Boolean(j.answer)) };
 }
 
 // The latest amendment of these articles, old text to new, in plain words.
@@ -80,7 +80,7 @@ export async function askDiff({ p, arts, lang = 'zh' }, fetcher = globalThis.fet
   if (j.error) return j;
   const asked = new Set(arts);
   const points = cited(j.points, c => asked.has(c));
-  return { answer: String(j.answer || ''), points, covered: Boolean(j.covered) && (points.length > 0 || Boolean(j.answer)), left: j.left };
+  return { answer: String(j.answer || ''), points, covered: Boolean(j.covered) && (points.length > 0 || Boolean(j.answer)) };
 }
 
 // A ruling in plain words (no question: what it decided, why, who it
@@ -92,7 +92,7 @@ export async function askRuling({ id, q = '', lang = 'zh' }, fetcher = globalThi
   const quotes = j.quotes && typeof j.quotes === 'object' ? j.quotes : {};
   const points = cited(j.points, c => Array.isArray(quotes[c]));
   const str = x => (typeof x === 'string' ? x.trim() : '');
-  return { answer: str(j.answer), held: str(j.held), points, who: (Array.isArray(j.who) ? j.who : []).map(str).filter(Boolean).slice(0, 4), quotes, covered: Boolean(j.covered) && points.length > 0, left: j.left };
+  return { answer: str(j.answer), held: str(j.held), points, who: (Array.isArray(j.who) ? j.who : []).map(str).filter(Boolean).slice(0, 4), quotes, covered: Boolean(j.covered) && points.length > 0 };
 }
 
 // One member's questions at a 代表會's 總質詢 (the n-th of the day's asks in
@@ -105,7 +105,7 @@ export async function askTown({ tc, file, url, n, lang = 'zh' }, fetcher = globa
   const quotes = j.quotes && typeof j.quotes === 'object' ? j.quotes : {};
   const points = cited(j.points, c => Array.isArray(quotes[c]));
   const str = x => (typeof x === 'string' ? x.trim() : '');
-  return { answer: str(j.answer), points, promised: str(j.promised), quotes, covered: Boolean(j.covered) && points.length > 0, left: j.left };
+  return { answer: str(j.answer), points, promised: str(j.promised), quotes, covered: Boolean(j.covered) && points.length > 0 };
 }
 
 // One part of a 代表會's paper summed up (施政報告, an office's 工作報告): /law-ask mode 'paper', its range of the text.
@@ -114,19 +114,21 @@ export async function askPaper({ tc, file, url, from, to, lang = 'zh' }, fetcher
   if (j.error) return j;
   const str = x => (typeof x === 'string' ? x.trim() : '');
   const points = (Array.isArray(j.points) ? j.points : []).map(str).filter(Boolean);
-  return { answer: str(j.answer), points, covered: Boolean(j.covered) && (points.length > 0 || !!str(j.answer)), left: j.left };
+  return { answer: str(j.answer), points, covered: Boolean(j.covered) && (points.length > 0 || !!str(j.answer)) };
 }
 
 // Each failure in plain words.
 export function askError(code, en = false) {
   const t = {
-    cap: ['今天的解釋次數用完了，明天再來', 'You’ve used today’s explanations; try tomorrow'],
+    cap: ['今天大家的 Orbit AI 用完了，明天再來', 'Orbit AI is used up for everyone today; try tomorrow'],
+    site: ['今天大家的 Orbit AI 用完了，明天再來', 'Orbit AI is used up for everyone today; try tomorrow'],
+    off: ['這個 AI 功能暫停中', 'This AI feature is paused'],
     busy: ['問得太快了，稍等一下再試', 'Too many at once; try again in a moment'],
     paused: ['AI 暫停中，晚點再試', 'AI is paused for now; try again later'],
     offline: ['沒有網路連線', 'No connection'],
     pass: ['請先登入 Orbit Pass', 'Sign in to Orbit Pass first'],
     level: ['這組 Orbit Pass 沒有 Orbit AI', 'This Orbit Pass doesn’t include Orbit AI'],
-    used: ['你的 Orbit AI 次數用完了', 'Your Orbit AI is used up for now'],
+    used: ['你的 Orbit AI 點數不夠了，明天再來', 'Not enough Orbit AI points left; try tomorrow'],
     bill: ['這個版本沒有對照表可以解釋', 'This version has no table to explain'],
     diff: ['這次修法的舊條文讀不到', 'The old text isn’t available'],
     ruling: ['這個裁判的全文現在讀不到', 'This ruling’s text isn’t available right now'],

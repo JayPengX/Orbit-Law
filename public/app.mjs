@@ -55,7 +55,7 @@ import { TOWN_SITES, sessionState, drivePlayer, drivePage, driveFile, paperFile 
 import { TOWN_YOUTUBE } from './lib/town-video.mjs';
 import { askBlocks, turnAt, clock, topicWords } from './lib/town-audio.mjs';
 import { paperParts, partItems } from './lib/town-paper.mjs';
-import { chatLaw, chatError, stageText, STARTERS, askIdeas, MAX_CHAT_Q, mineOf, CITIES, readCity, saveCity, citiesOf, answerText as chatAnswerText, answerCites, MAX_DOCS, docsPayload, PAPER_MAX, fileBase64 } from './lib/chat.mjs';
+import { chatLaw, chatError, canRetry, stageText, STARTERS, askIdeas, MAX_CHAT_Q, mineOf, CITIES, readCity, saveCity, citiesOf, answerText as chatAnswerText, answerCites, MAX_DOCS, docsPayload, PAPER_MAX, fileBase64 } from './lib/chat.mjs';
 import { readLog, noteRead, lawPlace } from './lib/reading.mjs';
 import { forYou, lawItem as pickItem, COMMON } from './lib/foryou.mjs';
 import { parseHistory } from './lib/history.mjs';
@@ -253,7 +253,7 @@ const tabs = tabBar({
     { id: 'mine', label: W('我的', 'Mine'), icon: 'star' }
   ],
   // 問法律: a place of its own, the round button beside the bar (lit while it's open).
-  action: { id: 'ask', ai: true, icon: ICON_SPARK, label: W('問法律', 'Ask the law'), onTap: () => (state.tab === 'ask' ? scrollTo({ top: 0, behavior: 'smooth' }) : go('tab=ask')) },
+  action: { id: 'ask', ai: true, icon: ICON_SPARK, label: W('問法律', 'Ask the law'), onTap: () => (state.tab === 'ask' ? document.querySelector('.lw-ask-q')?.focus() : go('tab=ask')) },
   // The app keeps the address itself (#law=…, #item=…).
   hash: () => null,
   onSelect: (id, { again } = {}) => {
@@ -1688,12 +1688,11 @@ function explainRuling(id, title) {
     if (r.error) return void (out.innerHTML = `<div class="lw-answer"><p class="lw-none">${esc(askError(r.error, en))}</p></div>`);
     if (q) asked();
     const points = r.points.map(pt => `<li>${esc(pt.text)} ${pt.cites.map(c => chip(c, r.quotes)).join('')}</li>`).join('');
-    const left = r.left != null ? `<p class="lw-srcs">${W(`今天還能問 ${r.left} 次`, `${r.left} left today`)}</p>` : '';
     out.innerHTML = `<div class="lw-answer">${q ? `<p class="lw-asked">${esc(q)}</p>` : ''}${
       r.covered
         ? `${r.answer ? `<p class="lw-lead">${esc(r.answer)}</p>` : ''}${r.held ? `<div class="lw-block cons lw-held"><h4>${W('判了什麼', 'What it decided')}</h4><p>${esc(r.held)}</p></div>` : ''}${points ? `${q ? '' : `<h4 class="lw-ai-h">${W('為什麼', 'Why')}</h4>`}<ul class="lw-points lw-ruling-points">${points}</ul>` : ''}${r.who.length ? `<div class="lw-block blue lw-who"><h4><i>${MENU_ICON.gov}</i>${W('影響到誰', 'Who it affects')}</h4><p>${esc(r.who.join(W('、', ', ')))}</p></div>` : ''}`
         : `<p>${esc(r.answer || W('這個判決沒有談到這件事。', 'The ruling doesn’t say.'))}</p>`
-    }${left}</div>`;
+    }</div>`;
   }
   run();
 }
@@ -1706,7 +1705,7 @@ function aiBox(label, run, note = W('AI 依條文回答，不是法律意見', '
   btn.addEventListener('click', async () => {
     el.innerHTML = `<div class="lw-msg ai"><div class="lw-typing"><i></i><i></i><i></i></div></div>`;
     const r = await run();
-    el.innerHTML = r.error ? `<div class="lw-msg ai thin"><p class="lw-none">${esc(askError(r.error, en))}</p></div>` : `<div class="lw-msg ai${r.covered ? '' : ' thin'}">${r.html}<p class="lw-srcs">${esc(note)}${r.left != null ? ` · ${W(`今天還能問 ${r.left} 次`, `${r.left} left today`)}` : ''}</p></div>`;
+    el.innerHTML = r.error ? `<div class="lw-msg ai thin"><p class="lw-none">${esc(askError(r.error, en))}</p></div>` : `<div class="lw-msg ai${r.covered ? '' : ' thin'}">${r.html}<p class="lw-srcs">${esc(note)}</p></div>`;
   });
   el.append(btn);
   return el;
@@ -2310,17 +2309,20 @@ let chats = loadChats();
 const keepChat = () => (chats = saveChats(putChat(chats, chat)));
 function newChat() {
   if (chat.busy) return;
-  Object.assign(chat, { id: newChatId(), turns: [], pin: null, docs: [] });
+  Object.assign(chat, { id: newChatId(), turns: [], pin: null, docs: [], top: 0 });
   drawPin();
   drawChat();
 }
+// (The kit's chat: the messages scroll in #chat, never the page; made in drawAsk.)
+let chatLog = null;
+const lastAsked = () => [...document.querySelectorAll('#chat .lw-msg.me')].pop();
 function openChat(id) {
   const c = chats.find(x => x.id === id);
   if (!c || chat.busy) return;
-  Object.assign(chat, { id: c.id, turns: c.turns.map(t => ({ ...t })), pin: c.pin, docs: [] });
+  Object.assign(chat, { id: c.id, turns: c.turns.map(t => ({ ...t })), pin: c.pin, docs: [], top: 0 });
   drawPin();
   drawChat();
-  requestAnimationFrame(() => [...document.querySelectorAll('#chat .lw-msg.me')].pop()?.scrollIntoView({ block: 'start' }));
+  requestAnimationFrame(() => chatLog?.to(lastAsked(), false));
 }
 
 // 對話紀錄: the saved chats by day (今天, 昨天, 過去 7 天, then months),
@@ -2468,15 +2470,17 @@ function drawAsk() {
   const panel = $('panel-ask');
   if (!panel.firstChild) {
     const input = h('textarea', { class: 'lw-ask-q', rows: '1', maxlength: String(MAX_CHAT_Q), enterkeyhint: 'send', placeholder: W('用白話問法律問題…', 'Ask a legal question…') });
-    input.addEventListener('input', () => ((input.style.height = 'auto'), (input.style.height = `${Math.min(120, input.scrollHeight)}px`)));
+    const send = h('button', { class: 'lw-send', type: 'submit', disabled: true, 'aria-label': W('送出', 'Send'), html: ICON_SEND });
+    const fitInput = () => ((input.style.height = 'auto'), (input.style.height = `${Math.min(120, input.scrollHeight)}px`), (send.disabled = !input.value.trim()));
+    input.addEventListener('input', fitInput);
     // (data-ai-tap: shown locked with no Orbit AI on the account; a tap says why, kit orbit.mjs aiLock.)
-    const form = h('form', { class: 'lw-composer has-attach', 'data-ai-tap': '' }, [h('div', { class: 'lw-pin', hidden: true }), h('button', { class: 'lw-attach', type: 'button', 'aria-label': W('附上文件', 'Attach a paper'), html: ICON_CONTRACT, onclick: () => attachDoc() }), input, h('button', { class: 'lw-send', type: 'submit', 'aria-label': W('送出', 'Send'), html: ICON_SEND })]);
+    const form = h('form', { class: 'lw-composer has-attach', 'data-ai-tap': '' }, [h('div', { class: 'lw-pin', hidden: true }), h('button', { class: 'lw-attach', type: 'button', 'aria-label': W('附上文件', 'Attach a paper'), html: ICON_CONTRACT, onclick: () => attachDoc() }), input, send]);
     form.addEventListener('submit', e => {
       e.preventDefault();
       const v = input.value.trim();
       if (!v || chat.busy) return;
       input.value = '';
-      input.style.height = 'auto';
+      fitInput();
       ask(v);
     });
     input.addEventListener('keydown', e => e.key === 'Enter' && !e.shiftKey && !e.isComposing && (e.preventDefault(), form.requestSubmit()));
@@ -2484,17 +2488,26 @@ function drawAsk() {
       h('button', { type: 'button', class: 'lw-tool', 'aria-label': W('對話紀錄', 'Chats'), html: MENU_ICON.history, onclick: () => chatHistory() }),
       h('button', { type: 'button', class: 'lw-tool', 'aria-label': W('新對話', 'New chat'), html: MENU_ICON.edit, onclick: () => newChat() })
     ]);
-    panel.append(h('div', { class: 'lw-ask-head' }, [headNode(W('問法律', 'Ask the law')), tools]), h('div', { class: 'lw-chat', id: 'chat' }), form);
-    wireTitles(panel);
+    const talk = h('div', { class: 'lw-chat q-chat', id: 'chat' });
+    panel.append(h('div', { class: 'lw-ask-head' }, [h('h1', { class: 'q-large-title', text: W('問法律', 'Ask the law') }), tools]), talk, form);
+    chatLog = kitUI.chatLog?.(talk, { foot: form });
+    // (Back from a law or another tab: the chat where it was left.)
+    talk.addEventListener('scroll', () => talk.clientHeight && (chat.top = talk.scrollTop), { passive: true });
     panel.addEventListener('click', e => {
       const b = e.target.closest('[data-ask]');
       if (b) ask(b.dataset.ask);
+      // (The turn that failed goes, and its question is asked again.)
+      const retry = e.target.closest('[data-again]');
+      if (retry && !chat.busy) {
+        const i = chat.turns.findLastIndex(t => t.role === 'user');
+        const [q] = chat.turns.splice(i);
+        ask(q.text);
+      }
       const again = e.target.closest('[data-chat]');
       if (again) openChat(again.dataset.chat);
       if (e.target.closest('.lw-pin-x')) ((chat.pin = null), drawPin());
       const dx = e.target.closest('.lw-doc-x');
       if (dx) ((chat.docs = chat.docs.filter(d => d.id !== dx.dataset.doc)), drawPin());
-      if (e.target.closest('.lw-new')) newChat();
       if (e.target.closest('.lw-city')) citySheet();
       if (e.target.closest('.lw-contract-go')) contractAsk();
       const v = e.target.closest('[data-vote-id]');
@@ -2511,7 +2524,9 @@ function drawAsk() {
     });
   }
   drawPin();
+  const top = chat.top || 0;
   drawChat();
+  $('chat').scrollTop = chat.turns.length ? top : 0;
 }
 
 function drawPin() {
@@ -2531,18 +2546,16 @@ function drawChat() {
   if (!out) return;
   if (!chat.turns.length) {
     const city = myCities()[0];
-    // One grouped list of questions to start from (each with its topic's tile), then the 地方法規 setting
-    // as its own row with what it means under it, then the note (Jay 2026-10-27: grey slabs and a loose row read "so ugly").
+    // One screen, nothing to scroll (Jay 12-29): what it is in the middle, then right over the box, where the
+    // thumb is, the questions to start from, the contract and the 地方法規 setting as two small buttons, and the note.
     const cityName = city ? (en ? cityEn(city) : city) : readCity() === '' ? W('不查', 'None') : W('未設定', 'Not set');
-    out.innerHTML = `<div class="lw-ask-empty"><span class="lw-orb">${ICON_SPARK}</span><strong>${W('說你遇到的事，問什麼都行', 'Tell what happened, or ask anything')}</strong><p>${W('會引用條文、判決、立法院和議會的資料回答', 'Answered from the laws, rulings, the legislature and councils, cited')}</p></div>` +
-      `<div class="lw-list lw-ask-list lw-contract-entry" data-ai-tap><button type="button" class="lw-row lw-contract-go"><span class="lw-orb sm">${ICON_SPARK}</span><span class="lw-row-text"><span class="lw-row-name">${W('拍合約幫你看', 'Check a contract')}</span><small>${W('租約、打工契約、切結書：逐條對照法律', 'A lease, a job, a pledge: each clause against the law')}</small></span>${CHEVRON}</button></div>` +
-      `<p class="lw-list-cap lw-ask-cap">${W('從這裡問起', 'Start here')}</p><div class="lw-list lw-ask-list lw-ideas">${ideasHtml()}</div>` +
-      againHtml() +
-      `<div class="lw-list lw-ask-list lw-city-list"><button type="button" class="lw-row lw-city">${topicTile('home', 'sm')}<span class="lw-row-text"><span class="lw-row-name">${W('地方法規', 'Local rules')}</span></span><b class="lw-row-val${city ? '' : ' off'}">${esc(cityName)}</b>${CHEVRON}</button></div>` +
-      `<p class="lw-ask-foot">${W('AI 依法規與判決回答，不是法律意見。', 'AI answers from the laws and rulings; not legal advice.')}</p>`;
+    out.innerHTML = `<div class="lw-ask-start"><div class="lw-ask-empty"><span class="q-ai-mark" aria-hidden="true">${ICON_SPARK}</span><strong>${W('說你遇到的事', 'What happened?')}</strong><p>${W('用條文、判決和議會資料回答', 'Answered from laws, rulings and councils')}</p></div>` +
+      `<div class="lw-list lw-ask-list lw-ideas">${againHtml()}${ideasHtml()}</div>` +
+      `<div class="lw-ask-ways"><button type="button" class="lw-contract-go" data-ai-tap>${ICON_CONTRACT}<span>${W('拍合約幫你看', 'Check a contract')}</span></button><button type="button" class="lw-city">${DOOR_ICON.council}<span>${W('地方法規', 'Local rules')}</span><b>${esc(cityName)}</b></button></div>` +
+      `<p class="lw-ask-foot">${W('AI 依法規與判決回答，不是法律意見。', 'AI answers from the laws and rulings; not legal advice.')}</p></div>`;
     return;
   }
-  out.innerHTML = chat.turns.map(turnHtml).join('') + (chat.busy ? '' : `<button type="button" class="lw-new">${W('開始新對話', 'New chat')}</button>`);
+  out.innerHTML = chat.turns.map(turnHtml).join('');
 }
 
 // ---- 附上文件 ------------------------------------------------------------------------------
@@ -2594,7 +2607,7 @@ async function attachDoc() {
       const { sent, error } = await paperFiles(ai, files);
       if (error) return fail(error);
       const r = await ai.aiCall('law-doc-read', { files: sent, lang: en ? 'en' : 'zh' }, { timeout: 75_000 });
-      if (r?.error || !r?.out) return fail(ai.aiSays(r?.error, r?.left));
+      if (r?.error || !r?.out) return fail(ai.aiSays(r?.error));
       if (r.out.kind === 'none' || !r.out.text) return fail(W('看不出這是什麼文件，換一張清楚、整頁的照片再試。', 'That doesn’t read as a paper. Try a clear photo of the whole page.'));
       Object.assign(doc, { state: 'ready', title: r.out.title || doc.name, text: r.out.text });
     } catch {
@@ -2609,17 +2622,16 @@ async function attachDoc() {
 // what you read last, a bill you follow, your legislators, the bill that just moved, everyday cases).
 function ideasHtml() {
   const lawTopic = p => (state.byCode.get(p) ? rowTopic(state.byCode.get(p)) : 'gov');
-  // (Six: a phone shows four, a wide page all six in columns; law.css.)
+  // (Six: a phone shows four rows, a wide page all six in columns; law.css.)
   const ideas = askIdeas({ reading: readLog(), items: state.items, followed: state.mine.items, people: Object.keys(state.mine.people || {}).length > 0, lawTopic, itemTopic, en, n: 6 });
   return ideas.map(x => `<button type="button" class="lw-row" data-ask="${esc(x.q)}">${topicTile(x.topic, 'sm')}<span class="lw-row-text"><span class="lw-row-name">${esc(x.q)}</span><small>${esc(x.why)}</small></span>${CHEVRON}</button>`).join('');
 }
 
-// 接著問: the last chats (at most three), a tap picks one up where it was left.
+// 接著問: the last chat, first of the rows to start from, a tap picks it up where it was left (the rest: 對話紀錄).
 function againHtml() {
-  const last = chats.slice(0, 3);
-  if (!last.length) return '';
-  const tile = `<span class="lw-tile sm" style="--t:#4f46e5">${ICON_CLOCK}</span>`;
-  return `<p class="lw-list-cap lw-ask-cap">${W('接著問', 'Pick up again')}</p><div class="lw-list lw-ask-list lw-again">${last.map(c => `<button type="button" class="lw-row" data-chat="${esc(c.id)}">${tile}<span class="lw-row-text"><span class="lw-row-name">${esc(c.t)}</span>${chatGist(c) ? `<small>${esc(chatGist(c))}</small>` : ''}</span>${CHEVRON}</button>`).join('')}</div>`;
+  const c = chats[0];
+  if (!c) return '';
+  return `<button type="button" class="lw-row" data-chat="${esc(c.id)}"><span class="lw-tile sm" style="--t:#4f46e5">${ICON_CLOCK}</span><span class="lw-row-text"><span class="lw-row-name">${esc(c.t)}</span><small>${W('接著上次問', 'Pick up again')}</small></span>${CHEVRON}</button>`;
 }
 
 // The verdict and the answer while they're still being written (the proxy streams them).
@@ -2632,7 +2644,7 @@ function turnHtml(t) {
   if (t.r) t = { ...t, r: { points: [], consequences: [], next: [], followups: [], sources: [], ...t.r } };
   if (t.role === 'user') return `<div class="lw-msg me">${t.files?.length ? `<div class="lw-atts">${t.files.map(n => fileChip({ name: n })).join('')}</div>` : ''}<p>${esc(t.text)}</p></div>`;
   if (t.wait) return `<div class="lw-msg ai"><div class="lw-draft">${draftHtml(t.draft)}</div><div class="lw-typing"><i></i><i></i><i></i></div><small class="lw-srcs lw-stage">${esc(stageText(t.stage, en))}</small></div>`;
-  if (t.error) return `<div class="lw-msg ai"><p class="lw-none">${esc(chatError(t.error, en))}</p></div>`;
+  if (t.error) return `<div class="lw-msg ai"><p class="lw-none">${esc(chatError(t.error, en))}</p>${canRetry(t.error) ? `<button type="button" class="q-btn small lw-retry" data-again>${W('再問一次', 'Ask again')}</button>` : ''}</div>`;
   const r = t.r;
   const name = new Map(r.sources.map(s => [`${s.p}:${s.key}`, s.n]));
   const cases = new Map((r.cases || []).map(c => [c.jid, c]));
@@ -2668,7 +2680,7 @@ function turnHtml(t) {
     ...(r.local?.towns || []).map(t => block('purple', DOOR_ICON.council, t.n, `<div class="lw-cards">${t.rows.map(x => `<button type="button" class="lw-notice" data-town="${esc(t.tc)}"><b>${esc(x.t)}</b><small>${esc([x.s, x.k, x.by, x.r].filter(Boolean).join(' · '))}</small></button>`).join('')}<button type="button" class="lw-notice" data-town="${esc(t.tc)}"><b>${esc(W(`看${t.n}`, `Open ${t.n}`))}</b><small>${W('會期、代表、議事錄', 'Sessions, members, minutes')}</small></button></div>`)),
     r.meets?.length ? block('red', DOOR_ICON.agenda, W('議程', 'Agenda'), `<div class="lw-cards">${r.meets.map(x => card(`#meet=${encodeURIComponent(x.id)}&d=${x.d}`, x.t, shortDay(x.d))).join('')}</div>`) : ''
   ].join('');
-  const srcs = r.sources.length ? `<p class="lw-srcs">${W(`依據 ${r.sources.length} 條條文`, `From ${r.sources.length} articles`)}${r.left != null ? ` · ${W(`今天還能問 ${r.left} 次`, `${r.left} left today`)}` : ''}</p>` : '';
+  const srcs = r.sources.length ? `<p class="lw-srcs">${W(`依據 ${r.sources.length} 條條文`, `From ${r.sources.length} articles`)}</p>` : '';
   const parts = `<div class="lw-msg-main">${main}</div>${side ? `<div class="lw-msg-side">${side}</div>` : ''}${srcs}`;
   // Follow-ups: one line each, full width (never ragged pills).
   const follow = r.followups.length ? `<div class="lw-follow">${r.followups.map(f => `<button type="button" data-ask="${esc(f)}"><span>${esc(f)}</span><i aria-hidden="true">›</i></button>`).join('')}</div>` : '';
@@ -2698,7 +2710,7 @@ async function ask(text) {
   const files = chat.docs.filter(d => d.state !== 'failed').map(d => d.title || d.name);
   chat.turns.push({ role: 'user', text, ...(files.length ? { files } : {}) }, { role: 'model', wait: true });
   drawChat();
-  [...document.querySelectorAll('#chat .lw-msg.me')].pop()?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  chatLog?.asked(lastAsked());
   const pin = chat.pin ? [{ p: chat.pin.p, arts: chat.pin.arts }] : [];
   const wait = chat.turns[chat.turns.length - 1];
   // Each step as it starts, in the waiting bubble (no redraw).
@@ -2706,7 +2718,7 @@ async function ask(text) {
     if (o.stage === 'draft') {
       wait.draft = o;
       const d = [...document.querySelectorAll('#chat .lw-draft')].pop();
-      if (d) d.innerHTML = draftHtml(o);
+      if (d) ((d.innerHTML = draftHtml(o)), chatLog?.answered());
     } else wait.stage = o;
     const el = [...document.querySelectorAll('#chat .lw-stage')].pop();
     if (el) el.textContent = stageText(wait.draft ? { stage: 'draft' } : o, en);
@@ -2722,6 +2734,7 @@ async function ask(text) {
   chat.busy = false;
   keepChat();
   drawChat();
+  chatLog?.answered(lastAsked());
 }
 
 // ---- 裁判: 憲法法庭, 大法官解釋, 最高法院, 最高行政法院 -----------------------------------

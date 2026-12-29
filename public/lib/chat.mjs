@@ -54,8 +54,7 @@ export function cleanChat(j) {
     people: list(j?.people, 3).filter(x => x && /^\d{1,6}$/.test(String(x.id)) && str(x.n)).map(x => ({ id: String(x.id), n: str(x.n), party: str(x.party || '') })),
     votes: list(j?.votes, 6).filter(x => x && typeof x.id === 'string' && x.id.length <= 40 && str(x.t)).map(x => ({ id: x.id, d: str(x.d || ''), t: str(x.t) })),
     meets: list(j?.meets, 3).filter(x => x && typeof x.id === 'string' && x.id.length <= 80 && str(x.t)).map(x => ({ id: x.id, t: str(x.t), d: str(x.d || '') })),
-    ...(local ? { local } : {}),
-    left: Number.isFinite(j?.left) ? j.left : null
+    ...(local ? { local } : {})
   };
 }
 
@@ -102,7 +101,7 @@ export const mineOf = m => ({
 export async function chatLaw({ q, history = [], pin = [], mine = null, lang = 'zh', city = [], doc = null }, { fetcher = globalThis.fetch, headers = {}, onStage = () => {} } = {}) {
   // (測試工具 aiFail: the route's error, nothing sent; testing.mjs.)
   const fail = globalThis.ORBIT_TEST?.flags?.aiFail;
-  if (fail) return { error: fail, left: 0 };
+  if (fail) return { error: fail };
   let r;
   try {
     r = await fetcher(CHAT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain', ...headers }, body: JSON.stringify({ q: String(q).trim().slice(0, MAX_CHAT_Q), history: historyOf(history), pin: pin.slice(0, 2), ...(mine ? { mine } : {}), ...(city.length ? { city: city.slice(0, 3) } : {}), ...(doc?.text ? { doc: { title: String(doc.title || '').slice(0, 60), text: String(doc.text).slice(0, 6000) } } : {}), lang, stream: true }) });
@@ -119,7 +118,7 @@ export async function chatLaw({ q, history = [], pin = [], mine = null, lang = '
   } else j = await r.json().catch(() => ({}));
   // A route not there yet: the proxy's own 404 ({ error: { code } }, or none).
   if (status === 404 && typeof j.error !== 'string') return { error: 'soon' };
-  if (status < 200 || status > 299) return { error: typeof j.error === 'string' ? j.error : `http${status}`, left: j.left };
+  if (status < 200 || status > 299) return { error: typeof j.error === 'string' ? j.error : `http${status}` };
   if (typeof j.covered !== 'boolean') return { error: 'bad' };
   return cleanChat(j);
 }
@@ -247,13 +246,17 @@ export function citiesOf(picked, places = []) {
   return [...new Set(places.map(p => tai(p?.county)).filter(c => CITIES.includes(c)))].slice(0, 3);
 }
 
+// The failures a second ask may get past: these get 再問一次 beside their words (a failed turn costs no points).
+export const canRetry = code => !['soon', 'pass', 'level', 'used', 'site', 'cap', 'off'].includes(code);
 export function chatError(code, en = false) {
   const t = {
     soon: ['問法律即將開放，先用條文旁的「白話解釋」', 'Ask is coming soon; meanwhile use Explain on any article'],
     pass: ['請先登入 Orbit Pass', 'Sign in to Orbit Pass first'],
     level: ['這組 Orbit Pass 沒有 Orbit AI', 'This Orbit Pass doesn’t include Orbit AI'],
-    used: ['你的 Orbit AI 次數用完了', 'Your Orbit AI is used up for now'],
-    cap: ['今天的提問次數用完了，明天再來', 'You’ve used today’s questions; try tomorrow'],
+    cap: ['今天大家的 Orbit AI 用完了，明天再來', 'Orbit AI is used up for everyone today; try tomorrow'],
+    used: ['你的 Orbit AI 點數不夠問這題了，明天再來', 'Not enough Orbit AI points left for this one; try tomorrow'],
+    site: ['今天大家的 Orbit AI 用完了，明天再來', 'Orbit AI is used up for everyone today; try tomorrow'],
+    off: ['問法律暫停中，晚點再試', 'Ask is paused for now; try again later'],
     busy: ['問得太快了，稍等一下再試', 'Too many at once; try again in a moment'],
     paused: ['AI 暫停中，晚點再試', 'AI is paused for now; try again later'],
     offline: ['沒有網路連線', 'No connection']

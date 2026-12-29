@@ -246,14 +246,14 @@ test('修法追蹤 marks: the latest amendment of the law on screen only', () =>
 import { askLaw, askError } from '../public/lib/ask.mjs';
 test('白話解釋: only points citing the articles asked about; failures in plain words', async () => {
   let sent;
-  const ok = async (url, init) => ((sent = JSON.parse(init.body)), { ok: true, json: async () => ({ answer: '甲', points: [{ text: 'a', cites: ['184'] }, { text: 'b', cites: ['999'] }], covered: true, cached: false, left: 19 }) });
+  const ok = async (url, init) => ((sent = JSON.parse(init.body)), { ok: true, json: async () => ({ answer: '甲', points: [{ text: 'a', cites: ['184'] }, { text: 'b', cites: ['999'] }], covered: true, cached: false }) });
   const r = await askLaw({ p: 'B0000001', arts: ['184'], q: '  x  ' }, ok);
   assert.deepEqual(sent, { p: 'B0000001', arts: ['184'], q: 'x', lang: 'zh' });
   assert.deepEqual(r.points, [{ text: 'a', cites: ['184'] }]);
   assert.equal(r.covered, true);
   const none = await askLaw({ p: 'B', arts: ['1'] }, async () => ({ ok: true, json: async () => ({ answer: '', points: [{ text: 'x', cites: ['2'] }], covered: true }) }));
   assert.equal(none.covered, false, 'nothing cited right is not covered');
-  assert.deepEqual(await askLaw({ p: 'B', arts: ['1'] }, async () => ({ ok: false, status: 429, json: async () => ({ error: 'cap', left: 0 }) })), { error: 'cap', left: 0 });
+  assert.deepEqual(await askLaw({ p: 'B', arts: ['1'] }, async () => ({ ok: false, status: 429, json: async () => ({ error: 'cap', left: 0 }) })), { error: 'cap' });
   assert.equal((await askLaw({ p: 'B', arts: ['1'] }, async () => { throw new Error(); })).error, 'failed', 'a failed answer is not the connection');
   assert.equal((await askLaw({ p: 'B', arts: ['1'] }, async () => ({ ok: true, json: async () => ({}) }))).error, 'bad', 'an empty answer is a failure, not 沒有規定');
   assert.match(askError('cap'), /明天/);
@@ -536,19 +536,19 @@ test('bill and diff explanations: shapes kept, cites only among the asked', asyn
 });
 test('a ruling explained: the body sent, a point kept only with a paragraph that came back quoted', async () => {
   let sent;
-  const r = await askRuling({ id: 'j115-7', q: ' 誰 ' }, async (u, init) => ((sent = JSON.parse(init.body)), { ok: true, json: async () => ({ answer: 'a', held: 'h', points: [{ text: 'x', cites: ['4', '9'] }, { text: 'y', cites: ['8'] }], who: ['業者', ''], quotes: { 4: ['理由', '段落【2】'] }, covered: true, left: 3 }) }));
+  const r = await askRuling({ id: 'j115-7', q: ' 誰 ' }, async (u, init) => ((sent = JSON.parse(init.body)), { ok: true, json: async () => ({ answer: 'a', held: 'h', points: [{ text: 'x', cites: ['4', '9'] }, { text: 'y', cites: ['8'] }], who: ['業者', ''], quotes: { 4: ['理由', '段落【2】'] }, covered: true }) }));
   assert.deepEqual(sent, { mode: 'ruling', id: 'j115-7', q: '誰', lang: 'zh' });
   assert.deepEqual(r.points, [{ text: 'x', cites: ['4'] }]);
-  assert.deepEqual([r.held, r.who, r.covered, r.left], ['h', ['業者'], true, 3]);
+  assert.deepEqual([r.held, r.who, r.covered], ['h', ['業者'], true]);
   assert.equal((await askRuling({ id: 's1' }, async () => ({ ok: false, status: 404, json: async () => ({ error: 'ruling' }) }))).error, 'ruling');
   assert.match(askError('ruling'), /裁判/);
 });
 test('a member\'s 總質詢 summed up: the body sent, a point kept only with a turn that came back quoted', async () => {
   let sent;
-  const r = await askTown({ tc: 10004010, file: 't10-8r', url: 'https://www.zhubei.gov.tw/a.pdf', n: '3' }, async (u, init) => ((sent = JSON.parse(init.body)), { ok: true, json: async () => ({ answer: ' a ', points: [{ text: 'x', cites: ['2', '7'] }, { text: 'y', cites: ['5'] }], promised: '會後研議', quotes: { 2: ['林市長', '市長', '會研議'] }, covered: true, left: 9 }) }));
+  const r = await askTown({ tc: 10004010, file: 't10-8r', url: 'https://www.zhubei.gov.tw/a.pdf', n: '3' }, async (u, init) => ((sent = JSON.parse(init.body)), { ok: true, json: async () => ({ answer: ' a ', points: [{ text: 'x', cites: ['2', '7'] }, { text: 'y', cites: ['5'] }], promised: '會後研議', quotes: { 2: ['林市長', '市長', '會研議'] }, covered: true }) }));
   assert.deepEqual(sent, { mode: 'town', tc: '10004010', file: 't10-8r', url: 'https://www.zhubei.gov.tw/a.pdf', n: 3, lang: 'zh' });
   assert.deepEqual(r.points, [{ text: 'x', cites: ['2'] }]);
-  assert.deepEqual([r.answer, r.promised, r.covered, r.left], ['a', '會後研議', true, 9]);
+  assert.deepEqual([r.answer, r.promised, r.covered], ['a', '會後研議', true]);
   assert.equal((await askTown({ tc: '1', file: 'f', url: 'u', n: 0 }, async () => ({ ok: false, status: 404, json: async () => ({ error: 'town' }) }))).error, 'town');
   assert.match(askError('town'), /質詢/);
 });

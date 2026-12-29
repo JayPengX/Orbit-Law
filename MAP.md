@@ -284,7 +284,9 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
   you read last at its article, a bill you follow, your legislators' votes,
   the bill that moved last, then `EVERYDAY` cases, a different few each day;
   never home's `STARTERS`), four on a phone and six in columns on a wide page;
-  接著問, the last three chats. On a wide page it takes the page's width as
+  the last chat under them (接著問), the rest in 對話紀錄. 12-29: the tab is a chat
+  screen, not a page (the kit's `chatLog`): only the messages scroll, the bar stays
+  put, and a short answer leaves nothing to scroll. On a wide page it takes the page's width as
   every tab does, an answer's text (`.lw-msg-main`) beside its cards
   (`.lw-msg-side`) once the chat is 760 wide (`tests/ask-page.test.mjs`). 白話解釋 (`lib/ask.mjs`) is the proxy's live `/law-ask`
   on a law's latest amendment or a bill's 對照表. Both only on a tap, both

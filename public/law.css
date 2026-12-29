@@ -7,29 +7,24 @@
   /* The page's margin (--q-margin). */
   padding: 0 var(--q-margin) calc(var(--q-nav, 0px) + 32px);
 }
-/* Room under the last answer for the floating box (two lines tall) over the tab bar. */
-#panel-ask {
-  padding-bottom: calc(var(--q-nav, 0px) + 168px);
-}
-html.q-kb #panel-ask {
-  padding-bottom: 120px;
-}
-/* Behind the box and the tab bar, the page's own colour: an answer scrolling
-   under them showed through the gap between the two (Jay 2026-10-31). */
-#panel-ask::after {
-  content: '';
+/* 問法律 is a screen, never a page (Jay 12-29: "too many weird empty scroll", "feels like a web page"): it
+   fills the window, its title row on top beside the account, the box at its foot, and only the messages
+   between them scroll (#chat, the kit's .q-chat; the account over it, .q-chat-screen). The page under it is empty and never moves. */
+#panel-ask:not([hidden]) {
   position: fixed;
-  z-index: 19;
-  left: var(--q-mid, 50%);
+  z-index: 1;
+  top: 0;
   bottom: 0;
+  left: var(--q-col-l, 0px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   width: var(--q-vw, 100vw);
-  height: calc(var(--q-nav, 0px) + 64px);
-  transform: translateX(-50%);
-  background: linear-gradient(to top, var(--q-page) calc(100% - 28px), transparent);
-  pointer-events: none;
+  padding: var(--q-top) 0 calc(var(--q-nav, 0px) + 10px);
 }
-html.q-kb #panel-ask::after {
-  content: none;
+html.q-kb #panel-ask:not([hidden]) {
+  bottom: var(--q-kb-foot, var(--q-kb));
+  padding-bottom: 8px;
 }
 .lw-head {
   padding: 8px 0 16px;
@@ -572,20 +567,6 @@ html.q-kb #panel-ask::after {
   text-overflow: ellipsis;
 }
 /* ---- 追蹤 empty, and other empties ---- */
-.lw-ask-empty {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-}
-.lw-ask-empty strong {
-  font: 600 20px/25px var(--q-font);
-}
-.lw-ask-empty > p {
-  max-width: 340px;
-  margin: 0;
-  color: var(--q-label-2);
-  font: 15px/22px var(--q-font);
-}
 .lw-orb {
   display: grid;
   place-items: center;
@@ -1459,8 +1440,14 @@ a.q-more.lw-out {
 
 /* ---- 問法律 and 白話解釋 ---- */
 .lw-chat {
-  display: grid;
-  gap: 12px;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px var(--q-margin) 24px;
+}
+.lw-chat > * {
+  flex: none;
 }
 .lw-msg {
   max-width: 100%;
@@ -1468,22 +1455,20 @@ a.q-more.lw-out {
   font: 16px/1.65 var(--q-font);
 }
 .lw-msg.me {
-  justify-self: end;
+  align-self: flex-end;
   max-width: 85%;
-  padding: 10px 14px;
+  padding: 10px 16px;
   border-bottom-right-radius: 6px;
-  background: #4f46e5;
-  color: #fff;
+  background: var(--q-fill-3);
+  color: var(--q-label);
 }
 .lw-msg.me p {
   margin: 0;
 }
+/* An answer is on the screen itself, no card round it: its facts, steps and rulings are the cards. */
 .lw-msg.ai {
   display: grid;
   gap: 12px;
-  padding: 16px;
-  border-bottom-left-radius: 6px;
-  background: var(--q-surface);
   color: var(--q-label);
 }
 .lw-msg.ai > p,
@@ -1572,20 +1557,6 @@ a.q-more.lw-out {
   color: var(--q-label-3);
   font: var(--q-t-footnote);
 }
-.lw-msg.thin {
-  background: var(--q-fill-3);
-}
-.lw-new {
-  justify-self: center;
-  min-height: 36px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--q-fill-3);
-  color: var(--q-label);
-  font: 500 14px/1 var(--q-font);
-  cursor: pointer;
-}
 .lw-typing {
   display: flex;
   gap: 5px;
@@ -1616,30 +1587,34 @@ a.q-more.lw-out {
     transform: translateY(-3px);
   }
 }
-/* The box: fixed over the page's foot, above the tab bar. */
+/* The box, the screen's foot: over the tab bar, on the keys while typing; what scrolls under its edge fades. */
 .lw-composer {
-  position: fixed;
-  left: var(--q-mid, 50%);
-  bottom: calc(var(--q-nav, 0px) + 16px);
-  z-index: 20;
+  position: relative;
+  z-index: 2;
   box-sizing: border-box;
   display: grid;
+  flex: none;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 8px;
-  /* Inside the page's own margins. */
-  width: calc(var(--q-vw, 100vw) - 2 * var(--q-margin, 16px) - 8px);
+  margin: 0 var(--q-margin);
   padding: 6px 6px 6px 16px;
   border-radius: 24px;
   background: var(--q-surface);
-  box-shadow: 0 0 0 0.5px var(--q-sep), 0 8px 24px -8px rgba(0, 0, 0, 0.25);
-  transform: translateX(-50%);
+  box-shadow: 0 0 0 0.5px var(--q-sep);
+}
+.lw-composer:not(.in-sheet)::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(100% + 1px);
+  height: 24px;
+  background: linear-gradient(to top, var(--q-page), transparent);
+  pointer-events: none;
 }
 .lw-composer.in-sheet {
   position: static;
   width: 100%;
   margin: 12px 0 8px;
-  transform: none;
   background: var(--q-sheet-cell, var(--q-fill-3));
   box-shadow: none;
 }
@@ -1784,9 +1759,15 @@ a.q-more.lw-out {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #4f46e5;
+  background: var(--q-accent);
   color: #fff;
   cursor: pointer;
+}
+/* (Nothing to send: a quiet disc, as the kit's bar.) */
+.lw-send:disabled {
+  background: var(--q-fill-2);
+  color: var(--q-label-3);
+  cursor: default;
 }
 .lw-send svg {
   width: 20px;
@@ -2084,14 +2065,25 @@ button.lw-row {
 /* 問法律: the title with 對話紀錄 and 新對話 beside it; the saved chats sheet. */
 #panel-ask > .lw-ask-head {
   display: grid;
+  flex: none;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
+  min-height: 54px;
+  padding: 0 calc(var(--q-margin) + 48px) 0 var(--q-margin);
+}
+html.q-tabrail #panel-ask > .lw-ask-head {
+  padding-right: var(--q-margin);
+}
+#panel-ask > .lw-ask-head h1 {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .lw-ask-tools {
   display: flex;
   gap: 8px;
-  padding-bottom: 16px;
 }
 /* 對話紀錄: 新對話 on top, a search past a few chats, the chats by day in
    grouped cards (title, what it came to, when · how many), the count and
@@ -4073,7 +4065,7 @@ a.q-more.lw-more-link { margin: 8px 0 16px; }
   min-width: 0;
   padding: 8px 10px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--q-indigo) 12%, transparent);
+  background: var(--q-surface);
 }
 .lw-facts small {
   color: var(--q-label-2);
@@ -4083,7 +4075,7 @@ a.q-more.lw-more-link { margin: 8px 0 16px; }
   text-overflow: ellipsis;
 }
 .lw-facts b {
-  color: var(--q-indigo);
+  color: var(--q-label);
   font: 600 16px/1.3 var(--q-font);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -4143,6 +4135,7 @@ a.q-more.lw-more-link { margin: 8px 0 16px; }
   margin: 2px 0 0;
 }
 /* Follow-ups: full width, each question whole, wrapped (Jay 11-25: cut to 「什麼…」 it said nothing). */
+.lw-retry { justify-self: start; width: auto; margin-top: 4px; }
 .lw-follow {
   display: grid;
   gap: 6px;
@@ -4202,23 +4195,74 @@ a.q-more.lw-more-link { margin: 8px 0 16px; }
 .lw-notice-arts.big { margin: 2px 0 12px; color: var(--q-label-2); font-size: 16px; white-space: normal; }
 .lw-notice-page .lw-stat { padding: 12px 10px; }
 
-/* 問法律's start: the orb and its line, one list of questions (a tile each),
-   the 地方法規 row in a list of its own, the note under it. */
+/* 問法律's start: what it is in the middle of what's free; the questions, the two ways and the note stand on
+   the box, where the thumb is. */
+.lw-ask-start {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 12px;
+}
+.lw-chat:has(> .lw-ask-start) {
+  padding-bottom: 12px;
+}
 .lw-ask-empty {
+  display: grid;
+  justify-items: center;
   gap: 4px;
-  padding: 0 8px 16px;
+  margin: auto 0;
+  padding: 8px;
+  text-align: center;
 }
-.lw-ask-empty .lw-orb {
-  width: 52px;
-  height: 52px;
-  margin-bottom: 6px;
+.lw-ask-empty .q-ai-mark {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 8px;
 }
-.lw-ask-empty .lw-orb svg {
-  width: 28px;
-  height: 28px;
+.lw-ask-empty .q-ai-mark svg {
+  width: 44px;
+  height: 44px;
 }
-.lw-ask-cap {
-  padding: 0 16px 6px;
+.lw-ask-empty strong {
+  font: 700 24px/30px var(--q-font);
+}
+.lw-ask-empty > p {
+  margin: 0;
+  color: var(--q-label-2);
+  font: 15px/22px var(--q-font);
+}
+.lw-ask-ways {
+  display: flex;
+  gap: 8px;
+}
+.lw-ask-ways > button {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--q-surface);
+  color: var(--q-label);
+  font: 500 15px/20px var(--q-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lw-ask-ways svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--q-label-2);
+}
+.lw-ask-ways b {
+  overflow: hidden;
+  color: var(--q-label-2);
+  font-weight: 400;
+  text-overflow: ellipsis;
 }
 .lw-ask-list .lw-row {
   min-height: 48px;
@@ -4227,9 +4271,6 @@ a.q-more.lw-more-link { margin: 8px 0 16px; }
 .lw-ask-list .lw-row-name {
   font: 500 16px/21px var(--q-font);
   white-space: normal;
-}
-.lw-city-list {
-  margin-top: 16px;
 }
 .lw-row-val {
   flex: none;
@@ -4242,9 +4283,9 @@ a.q-more.lw-more-link { margin: 8px 0 16px; }
 }
 .lw-ask-foot {
   margin: 0;
-  padding: 8px 16px 0;
   color: var(--q-label-2);
-  font: var(--q-t-footnote);
+  font: var(--q-t-caption);
+  text-align: center;
 }
 .lw-sheet-lede {
   margin: 0 0 12px;
@@ -4771,12 +4812,26 @@ a.lw-h-art {
 #chat {
   container: lw-chat / inline-size;
 }
-/* (Its start: four questions on a phone, six on a wide page.) */
+/* (Its start: four rows on a phone, three on a short one, their words alone; six on a wide page.) */
 :root:not(.q-wide) .lw-ideas > :nth-child(n + 5) {
   display: none;
 }
-.lw-ideas + .lw-ask-cap {
-  margin-top: 20px;
+@media (max-height: 640px) {
+  :root:not(.q-wide) .lw-ideas > :nth-child(n + 4),
+  :root:not(.q-wide) .lw-ideas small {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  #panel-ask > .lw-ask-head h1 {
+    font-size: 26px;
+  }
+  .lw-ask-ways b {
+    display: none;
+  }
+  .lw-ask-ways > button {
+    font-size: 14px;
+  }
 }
 @container lw-chat (min-width: 760px) {
   /* (Room for all of them in one row: three or four side by side, none spanning.) */
@@ -4963,9 +5018,9 @@ a.lw-h-art {
   font: 400 12px/16px var(--q-font);
   white-space: nowrap;
 }
-/* A phone on its side: 問法律's welcome without its badge, so the questions show above the box. */
+/* A phone on its side: 問法律's start is its questions, right over the box. */
 @media (max-height: 520px) {
-  .lw-ask-empty .lw-orb {
+  .lw-ask-empty {
     display: none;
   }
 }
@@ -5199,11 +5254,6 @@ button.lw-track-head { width: 100%; box-sizing: border-box; margin: 0; border: 0
   margin-top: 24px;
 }
 /* 看法案: the bill's news, drawn only when there is some. */
-
-/* 拍合約幫你看's row atop 問法律's start (contractAsk). */
-.lw-contract-entry {
-  margin-bottom: 12px;
-}
 
 /* A long 案由: its first lines, the rest a tap away (展開全文 / 收合). */
 .lw-why-fold.folded {

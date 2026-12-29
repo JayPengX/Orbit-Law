@@ -4876,6 +4876,16 @@ a.lw-h-art {
 .lw-cols {
   margin-top: var(--q-s-5, 24px);
 }
+/* On the kit's board (app.mjs cols, setBoards): a part is a section or a few; one still empty takes no room.
+   What swipes on a phone stands whole: cards one under another, laws' tiles three across. */
+.lw-board { margin-top: var(--q-s-5, 24px); }
+.lw-part:has(> div[id]:only-child:empty) { display: none; }
+.lw-part > .q-hero-card { margin: 0; }
+.lw-board:not(.q-board-laid, .q-flow) > .lw-part + .lw-part { margin-top: var(--q-s-5, 24px); }
+:root.q-wide .lw-board:not(.q-flow) .lw-rail { grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; }
+.lw-board.lw-board:not(.q-flow) .lw-covers { display: grid; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; -webkit-mask-image: none; mask-image: none; }
+.lw-board:not(.q-flow) .lw-covers > * { width: auto; }
+html[data-app].q-wide .lw-board .nv-topics { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 /* Chips in a column wrap; what scrolls sideways fades at the column's edge.
    (Never a day strip: a council's term of days wrapped into a wall of dates
    down the column, Jay's iPad 2026-11-11.) */

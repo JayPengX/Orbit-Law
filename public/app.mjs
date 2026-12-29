@@ -75,6 +75,7 @@ function paint(el, html) {
   const was = el && drawn.get(el);
   if (!el || (was?.html === html && el.firstChild && el.firstChild === was.node)) return false;
   el.innerHTML = html;
+  if (html.includes('lw-board')) setBoards(el);
   drawn.set(el, { html, node: el.firstChild });
   return true;
 }
@@ -92,32 +93,54 @@ function fillLater(id, html) {
 // Chinese with no English (a case number, a bill's name), marked as such in English.
 const zhIn = t => (en && /[\u4e00-\u9fff]/.test(t) ? `<span lang="zh-Hant">${esc(t)}</span>` : esc(t));
 
-// ---- Every screen (the kit's DESIGN §10): one column on a phone; on a
-// wider page a tab's sections side by side, each laid out as on a phone.
-// cols() takes the sections in the phone's order, each with the column it
-// sits in when there are two (and three, where the tab lays out three).
-let screen = kit.screenFit() || { wide: false, w3: false };
+// ---- Every screen (the kit's DESIGN §10): one column on a phone, two on
+// its side; on a tablet or a computer the kit's board, each section where its
+// tab puts it. cols() takes the sections in the phone's order, each with its
+// column when there are two and when there are three.
+let screen = kit.screenFit() || { wide: false, w3: false, float: false };
 // 法規's side shown: 'laws' or 'rulings' (裁判, a side of 法規 since Jay's 12-22 "re-organize freely").
 let lawSide = 'laws';
+const onBoard = () => Boolean(kitUI.board && screen.float);
 const nCols = (most = 2) => Math.min(most, screen.w3 ? 3 : screen.wide ? 2 : 1);
-function cols(parts, most = 2) {
+function cols(parts) {
   const shown = parts.filter(p => p[0]);
+  if (!shown.length) return '';
+  if (onBoard()) {
+    const pick = (n, at) => Array.from({ length: n }, (_, c) => shown.flatMap((p, i) => (at(p) === c ? [i] : [])).join(' ')).join('|');
+    return `<div class="q-board lw-board" data-cols2="${pick(2, p => p[1])}" data-cols3="${pick(3, p => p[2] ?? p[1])}">${shown.map((p, i) => `<div class="lw-part lw-col" data-part="${i}">${p[0]}</div>`).join('')}</div>`;
+  }
   // (No more columns than sections: one alone, as 我的 with only 最近看過, spans the page, no empty column beside it.)
-  const n = Math.min(nCols(most), shown.length);
-  if (n <= 1) return shown.map(p => p[0]).join('');
-  const out = spreadCols(shown, n);
-  return `<div class="q-cols${n === 3 ? ' q-cols-3' : ''} lw-cols">${out.map(c => `<div class="lw-col">${c.join('')}</div>`).join('')}</div>`;
+  if (!screen.wide || shown.length < 2) return shown.map(p => p[0]).join('');
+  return `<div class="q-cols lw-cols">${spreadCols(shown, 2).map(c => `<div class="lw-col">${c.join('')}</div>`).join('')}</div>`;
+}
+// A board just drawn: its sections put in their columns. A row of cards to swipe on a phone is
+// a stack in a column: three, more where the column has room.
+function setBoards(el) {
+  for (const b of el.querySelectorAll('.lw-board')) {
+    for (const r of b.querySelectorAll('.lw-rail')) [...r.children].slice(3).forEach(x => x.classList.add('q-extra'));
+    for (const r of b.querySelectorAll('[data-more]')) [...r.children].slice(+r.dataset.more).forEach(x => x.classList.add('q-extra'));
+    const read = k => b.dataset[k].split('|').map(c => c.split(' ').filter(Boolean));
+    kitUI.board({ phone: [...b.children].map(n => n.dataset.part), cols3: read('cols3'), cols2: read('cols2') }, b);
+  }
 }
 // The screen turned or resized past a column: the tab laid out again.
 kit.onScreen(now => {
-  const was = [nCols(2), nCols(3)].join();
+  const was = [nCols(3), onBoard()].join();
   screen = now;
-  if ([nCols(2), nCols(3)].join() === was) return;
+  if ([nCols(3), onBoard()].join() === was) return;
   if (state.tab === 'home') drawHome();
   if (state.tab === 'laws' && !state.law) lawSide === 'rulings' ? drawRulingList() : drawResults();
   if (state.tab === 'mine') drawMine();
   if (state.tab === 'bills' && billFilter === 'council') drawBillList();
 });
+// A page of its own (a bill, a 立委, a meeting…): beside the list on a wide screen (the kit's sheet),
+// over the page on a phone.
+const beside = opts => sheet({ ...opts, beside: true });
+// Its address put back as it closes, unless another took its place there.
+const giveBack = (what, tab) => {
+  const at = location.hash;
+  return () => at.includes(`${what}=`) && location.hash === at && history.replaceState(history.state, '', tab);
+};
 const BUILD = document.querySelector('meta[name="build-version"]')?.content || 'dev';
 document.documentElement.lang = en ? 'en' : 'zh-Hant';
 
@@ -309,7 +332,9 @@ async function route() {
   // A page of its own: every sheet put away (a law read over one gives 法規's reader back
   // first, at once: its close event lands after this page is drawn).
   if (reads.bottom) readClosed(reads.bottom);
-  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  // (One beside the list goes only when nothing takes its place: the kit puts the next one there.)
+  const next = ['item', 'who', 'budget', 'notice', 'meet'].some(k => p.get(k));
+  for (const d of document.querySelectorAll('dialog[open]')) if (!next || !d.classList.contains('q-docked')) d.close();
   const tab = p.get('tab');
   if (p.get('law')) {
     lawSide = 'laws';
@@ -593,14 +618,14 @@ function drawHome() {
   paint(rest, cols([
     [section(W('繼續閱讀', 'Continue reading'), resumeRows() || (recent.length ? list(recent.slice(0, 3).map(r => lawItem(r))) : ''), { more: W('我的', 'Mine'), moreHref: '#tab=mine' }), 0],
     [section(W('最新動態', 'What’s moving'), pulseHtml()), 0],
-    [section(W('依生活情境找', 'By life situation'), state.rows.length ? topicList() : ''), 0],
+    [section(W('依生活情境找', 'By life situation'), state.rows.length ? topicList() : ''), 0, 2],
     [section(W('立法院這週', 'Legislature this week'), bills, { more: W('全部', 'All'), moreHref: '#tab=bills' }), 1],
     [section(W('剛修正的法律', 'Just amended'), list(amended.map(c => lawItem(state.byCode.get(c.p), changeText(c, true), freshTag(c)))), { more: W('更多', 'More'), moreHref: '#tab=laws' }), 1],
-    [section(W('為你推薦', 'For you'), covers(picks)), 1],
-    [section(W('最新裁判', 'Latest rulings'), rail([...state.consTop, ...state.latestRulings.slice(0, 6)].map(rulingCard)), { more: W('裁判', 'Rulings'), moreHref: '#tab=laws&side=rulings' }), 1],
+    [section(W('為你推薦', 'For you'), covers(picks)), 1, 0],
+    [section(W('最新裁判', 'Latest rulings'), rail([...state.consTop, ...state.latestRulings.slice(0, 6)].map(rulingCard)), { more: W('裁判', 'Rulings'), moreHref: '#tab=laws&side=rulings' }), 1, 2],
     [laterHtml('home-news'), 0],
     // (Only when someone is followed: 立委, 議員 or 代表.)
-    [Object.keys(state.mine.people || {}).length || Object.keys(state.mine.cc || {}).length ? laterHtml('home-reps') : '', 1]
+    [Object.keys(state.mine.people || {}).length || Object.keys(state.mine.cc || {}).length ? laterHtml('home-reps') : '', 1, 2]
   ]));
   fillHome();
   drawHomeReps();
@@ -801,19 +826,16 @@ function drawResults() {
     paint(out, quick + section(W(`法律 ${laws.length}`, `Laws ${laws.length}`), list(laws.slice(0, 300).map(r => lawItem(r)))) + (regs ? `<a class="q-more q-more-go lw-more-link" href="#tab=laws&amp;kind=order&amp;g=${esc(state.topic)}"><span>${W(`這類的命令 ${regs} 個（辦法、規則、細則）`, `${regs} regulations on this`)}</span><span class="q-more-chev" aria-hidden="true">›</span></a>` : ''));
     return;
   }
-  const amended = state.changes.items.filter(c => state.byCode.get(c.p) && state.byCode.get(c.p)[2] !== '命令').slice(0, 8);
+  const amended = state.changes.items.filter(c => state.byCode.get(c.p) && state.byCode.get(c.p)[2] !== '命令').slice(0, onBoard() ? 12 : 8);
   refreshSideLine();
   paint(
     out,
-    cols(
-      [
-        [section(W('法規種類', 'Kinds'), kindTiles()), 0, 0],
-        [section(W('依生活情境找', 'By life situation'), topicList()), 0, 0],
-        [section(W('常用', 'Common'), list(COMMON.map(n => state.rows.find(r => r[1] === n)).filter(Boolean).map(r => lawItem(r)))), 1, 1],
-        [section(W('最近修法', 'Just amended'), list(amended.map(c => lawItem(state.byCode.get(c.p), changeText(c, true), freshTag(c))))), 0, 2]
-      ],
-      3
-    )
+    cols([
+      [section(W('法規種類', 'Kinds'), kindTiles()), 0, 0],
+      [section(W('依生活情境找', 'By life situation'), topicList()), 0, 0],
+      [section(W('常用', 'Common'), list(COMMON.map(n => state.rows.find(r => r[1] === n)).filter(Boolean).map(r => lawItem(r)))), 1, 1],
+      [section(W('最近修法', 'Just amended'), list(amended.map(c => lawItem(state.byCode.get(c.p), changeText(c, true), freshTag(c)))).replace('<div', '<div data-more="8"')), 0, 2]
+    ])
   );
 }
 
@@ -871,7 +893,7 @@ async function findAll(q, out) {
   const hero = exact && `<a class="lw-find-card lw-find-hero" href="#law=${esc(exact[0])}" style="--t:${TOPICS[rowTopic(exact)]?.color || 'var(--q-indigo)'}"><span class="lw-find-law">${topicTile(rowTopic(exact))}<span class="lw-find-hero-name"><b class="q-fit-wrap">${esc(en ? nameOf(exact[0], exact[1]) : exact[1])}</b><small id="find-hero-sub">${esc(lawSub(exact))}</small></span></span><p id="find-hero-text" class="q-skel"></p><span class="lw-find-open">${W('讀全文', 'Read the full text')}<svg viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>`;
   // (Wide: the names on the left, the articles that say it on the right.)
   const arts = [...q].length >= 2 && !jumpTo ? section(exact ? W('其他法規提到它', 'Other laws that cite it') : W('條文怎麼說', 'What the articles say'), `<div class="lw-find-cards">${'<span class="lw-find-card q-skel"></span>'.repeat(2)}</div>`) : '';
-  paint(out, cols([[(jumpRow ? section(W('直接打開', 'Go to'), list([jumpRow])) : '') + (hero ? `<section class="q-section lw-sec">${hero}</section>` : '') + '<div id="find-said"></div>' + lawBlock, 0], [`<div id="find-arts">${arts}</div>`, arts ? 1 : 0], [nameBlocks() + ask, 0]]));
+  paint(out, cols([[(jumpRow ? section(W('直接打開', 'Go to'), list([jumpRow])) : '') + (hero ? `<section class="q-section lw-sec">${hero}</section>` : '') + '<div id="find-said"></div>' + lawBlock, 0], [`<div id="find-arts">${arts}</div>`, arts ? 1 : 0], [nameBlocks() + ask, 0, arts ? 2 : 1]]));
   // The named law's own words: its first article (what it's for) and how many articles it has.
   if (exact)
     lawFile(exact[0])
@@ -990,12 +1012,14 @@ const LAW_STATE = ['law', 'lawRulings', 'lawCons', 'lawCore', 'consRows', 'deleg
 const reads = overReads();
 const lawPanel = () => $('panel-laws');
 function readOver(p, a = '') {
+  // (Read beside 問法律: another law tapped in the answer takes its place.)
+  if (reads.bottom && !kitUI.tappedBeside?.() && reads.bottom.s?.el.classList.contains('q-docked')) readClosed(reads.bottom);
   const under = lawPanel();
   const host = h('div', { class: 'lw-over-read' });
   const entry = reads.open({ host, under, kept: Object.fromEntries(LAW_STATE.map(k => [k, state[k]])), boxHidden: box.hidden, s: null });
   under.removeAttribute('id');
   host.id = 'panel-laws';
-  entry.s = sheet({ cls: 'lw-read-sheet q-full q-sheet-wide', detent: 'large', label: nameOf(p), closeLabel: W('關閉', 'Close'), body: host, onClose: () => readClosed(entry) });
+  entry.s = beside({ cls: 'lw-read-sheet q-full q-sheet-wide', detent: 'large', label: nameOf(p), closeLabel: W('關閉', 'Close'), body: host, onClose: () => readClosed(entry) });
   openLaw(p, a);
 }
 function readClosed(entry) {
@@ -1011,7 +1035,7 @@ function readClosed(entry) {
 // A law a tap's code opens (a 子法 picked, 依據, 相關法規): over where you are from a
 // sheet or 問法律, else as 法規's page.
 function readLaw(p, a = '') {
-  if (opensOver({ kind: 'law', tab: state.tab, inSheet: Boolean(document.querySelector('dialog[open]:not(.q-leaving)')) })) return readOver(p, a);
+  if (opensOver({ kind: 'law', tab: state.tab, inSheet: Boolean((kitUI.covered || (() => document.querySelector('dialog[open]:not(.q-leaving)')))() || kitUI.tappedBeside?.()) })) return readOver(p, a);
   go(`law=${p}${a ? `&a=${a}` : ''}`);
 }
 
@@ -1876,7 +1900,7 @@ function fitJdPoints(root) {
 // A judgment: the outcome first in plain words, then who, then the reasons a point at a time.
 async function openJudgment(u, label = '') {
   const body = h('div', { class: 'lw-page lw-jd', html: `<p class="lw-page-wait q-skel"></p><p class="lw-page-wait q-skel"></p><p class="lw-page-wait q-skel short"></p>` });
-  sheet({ title: W('判決', 'Ruling'), closeLabel: W('關閉', 'Close'), body, detent: 'large' });
+  beside({ title: W('判決', 'Ruling'), closeLabel: W('關閉', 'Close'), body, detent: 'large' });
   if (label) noteRead({ kind: 'judgment', id: u, title: label, href: u, sub: '' });
   const out = `<a class="q-more q-more-go lw-out" href="${esc(u)}" target="_blank" rel="noopener" data-out><span>${W('到司法院看原文', 'Open on the Judicial Yuan')}</span><span class="q-more-chev" aria-hidden="true">›</span></a>`;
   let jid = '';
@@ -2177,7 +2201,7 @@ function foldLong(el, lines = 5) {
 // A bill by its 立法院 number, read in the app: who, why, its steps and 對照表.
 async function openBillById(id) {
   const body = h('div', { class: 'lw-page', html: `<p class="lw-page-wait q-skel"></p><p class="lw-page-wait q-skel"></p>` });
-  sheet({ title: W('法案', 'Bill'), closeLabel: W('關閉', 'Close'), body, detent: 'large' });
+  beside({ title: W('法案', 'Bill'), closeLabel: W('關閉', 'Close'), body, detent: 'large' });
   try {
     const b = (await fetch(`https://v2.ly.govapi.tw/bill/${encodeURIComponent(id)}`).then(r => r.json()))?.data;
     if (!b) throw new Error('none');
@@ -2972,9 +2996,9 @@ async function drawRulingList() {
     [section(W('判決之後，立法院在修', 'Rulings now in bills'), answered.length ? `<div class="lw-list">${answered.map(r => answeredRow(r)).join('')}</div>` : ''), 0],
     [section(W('最高法院', 'Supreme Court'), list(by('TPS').map(r => rulingRow(r))), { more: W('更多', 'More'), moreHref: '#tab=laws&side=rulings&f=TPS' }), 1],
     [section(W('最高行政法院', 'Admin. Court'), list(by('TPA').map(r => rulingRow(r))), { more: W('更多', 'More'), moreHref: '#tab=laws&side=rulings&f=TPA' }), 1],
-    [low.length ? section(W('高等法院・地方法院', 'High and district courts'), list(low.slice(0, 4).map(r => rulingRow(r))), { more: W('更多', 'More'), moreHref: '#tab=laws&side=rulings&f=low' }) : '', 1],
-    [section(W('最常被引用的解釋', 'Most cited'), list(landmarks.slice(0, 6).map(r => rulingRow(r, { sub: W(`${consLabel(r[0])} · 後來 ${cons.cited[r[0]].length} 件引用`, `${consLabel(r[0], en)} · cited ${cons.cited[r[0]].length} times`) }))), { more: W('全部', 'All'), moreHref: '#tab=laws&side=rulings&f=interp' }), 0],
-    [section(W('依主題', 'By topic'), topicChips.replace('q-chips lw-chips', 'q-chips lw-chips q-balance')), 1]
+    [low.length ? section(W('高等法院・地方法院', 'High and district courts'), list(low.slice(0, 4).map(r => rulingRow(r))), { more: W('更多', 'More'), moreHref: '#tab=laws&side=rulings&f=low' }) : '', 1, 2],
+    [section(W('最常被引用的解釋', 'Most cited'), list(landmarks.slice(0, 6).map(r => rulingRow(r, { sub: W(`${consLabel(r[0])} · 後來 ${cons.cited[r[0]].length} 件引用`, `${consLabel(r[0], en)} · cited ${cons.cited[r[0]].length} times`) }))), { more: W('全部', 'All'), moreHref: '#tab=laws&side=rulings&f=interp' }), 0, 2],
+    [section(W('依主題', 'By topic'), topicChips.replace('q-chips lw-chips', 'q-chips lw-chips q-balance')), 1, 2]
   ]));
 }
 // 各級法院: how many, by level and kind; 案由 to pick (or found by the search box),
@@ -3101,7 +3125,7 @@ function openRuling(id) {
 // touches, the rulings it builds on and that build on it, then its reasons.
 async function openCons(id) {
   const body = h('div', { class: 'lw-page lw-jd lw-cons-page', html: `<p class="lw-page-wait q-skel"></p><p class="lw-page-wait q-skel"></p><p class="lw-page-wait q-skel short"></p>` });
-  sheet({ title: consLabel(id, en), closeLabel: W('關閉', 'Close'), body, detent: 'large' });
+  beside({ title: consLabel(id, en), closeLabel: W('關閉', 'Close'), body, detent: 'large' });
   let it, cons;
   try {
     [it, cons] = await Promise.all([data(`cons/${id}.json`), consData().catch(() => ({ byId: new Map(), cited: {} }))]);
@@ -3422,8 +3446,8 @@ async function openNotice(id) {
   const topic = topicOf(n.t, '');
   const [kind, tone] = NOTICE_KIND[n.kind] || NOTICE_KIND.amend;
   const body = h('div', { class: 'lw-bud-page lw-notice-page' });
-  const close = () => location.hash.includes('notice=') && history.replaceState(history.state, '', '#tab=bills&f=notice');
-  sheet({ title: W('預告', 'Draft'), closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', body: [body], onClose: close });
+  const close = giveBack('notice', '#tab=bills&f=notice');
+  beside({ title: W('預告', 'Draft'), closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', body: [body], onClose: close });
   const draw = (d = null) => {
     const tiles = [
       ...(openNow ? [[left === 0 ? W('今天', 'Today') : W(`${left} 天`, String(left)), left === 0 ? W('截止', 'Last day') : W('剩下', 'Days left'), left <= 7 ? 'red' : 'orange']] : []),
@@ -3482,7 +3506,7 @@ async function openItem(k, { round } = {}) {
   const rul = h('div', { class: 'lw-item-who' });
   billRulings(it).then(html => html && (rul.innerHTML = html));
   const progWait = h('div', { class: 'lw-item-prog', html: progress(it, en, { labels: true }) + '<div class="lw-now"><span class="q-skel" style="display:block;height:120px"></span></div>' });
-  const s = sheet({ title: W('法案', 'Bill'), lead: follow, closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', body: [h('h2', { class: `lw-item-name lw-big-name${nameSize(it.n)}`, text: it.n }), top, progWait, who, arts, rul, why, changes, votes, openLawBtn].filter(Boolean), onClose: () => location.hash.startsWith('#item=') && history.replaceState(history.state, '', '#tab=bills') });
+  const s = beside({ title: W('法案', 'Bill'), lead: follow, closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', body: [h('h2', { class: `lw-item-name lw-big-name${nameSize(it.n)}`, text: it.n }), top, progWait, who, arts, rul, why, changes, votes, openLawBtn].filter(Boolean), onClose: giveBack('item', '#tab=bills') });
   let bills;
   try {
     bills = await data(`bills/item/${encodeURIComponent(k.replace(':', '-'))}.json`);
@@ -3649,18 +3673,19 @@ function drawMine() {
   const news = changedLaws.filter(c => state.byCode.has(c.p) && !inWeek.has(c.p)).map(c => lawItem(state.byCode.get(c.p), changeText(c, true), newTag));
   const movedOld = moved.filter(it => !inWeek.has(it.k));
   const peopleSide = (movedOld.length + items.length) * 3 < laws.length + marks.length + Math.min(6, m.recent.length) + week.length ? 0 : 1;
-  // (Wide: bills on the left, laws and legislators on the right.)
-  const html = cols([
+  // (On its side: bills on the left, laws and legislators on the right. A board: what's new, what's followed, whom.)
+  const html = hero => cols([
+    ...(hero ? [[hero, 0, 0]] : []),
     // (On a wide page beside the bills, at the top of the laws' side.)
-    [section(W('這一週', 'This week'), weekRows.length ? `<div class="lw-list lw-week">${weekRows.join('')}</div>` : '', { ai: !en && week.some(x => x.line) }), 1],
+    [section(W('這一週', 'This week'), weekRows.length ? `<div class="lw-list lw-week">${weekRows.join('')}</div>` : '', { ai: !en && week.some(x => x.line) }), 1, 0],
     [section(W('自上次查看後的變動', 'New since you last looked'), (movedOld.length ? grid(movedOld.map(it => billCard(it, { topic: itemTopic(it), en, wide: true }))) : '') + list(news)), 0],
-    [section(W('追蹤的法案', 'Bills'), grid(items.filter(it => !moved.includes(it)).map(it => billCard(it, { topic: itemTopic(it), en, wide: true })))), 0],
+    [section(W('追蹤的法案', 'Bills'), grid(items.filter(it => !moved.includes(it)).map(it => billCard(it, { topic: itemTopic(it), en, wide: true })))), 0, 1],
     [section(W('追蹤的法規', 'Laws'), list(laws.map(r => lawItem(r)))), 1],
     [section(W('書籤', 'Bookmarks'), list(marks.map(x => lawItem(x.row, artLabel(x.k, en), '', `#law=${x.p}&a=${x.k}`)))), 1],
     [section(W('最近看過', 'Recently opened'), list(m.recent.map(p => state.byCode.get(p)).filter(Boolean).slice(0, 6).map(r => lawItem(r)))), 1],
     // (The people followed go under the bills when the bills' side is the shorter, so neither side stands half empty.)
-    [Object.keys(m.people || {}).length ? laterHtml('mine-people') : '', peopleSide],
-    [Object.keys(m.cc || {}).length ? laterHtml('mine-cc') : '', peopleSide]
+    [Object.keys(m.people || {}).length ? laterHtml('mine-people') : '', peopleSide, 2],
+    [Object.keys(m.cc || {}).length ? laterHtml('mine-cc') : '', peopleSide, 2]
   ]);
   // Only recent laws so far: say what ☆ adds, under them.
   const nothingFollowed = !items.length && !laws.length && !marks.length && !news.length && !Object.keys(m.people || {}).length && !Object.keys(m.cc || {}).length;
@@ -3682,7 +3707,7 @@ function drawMine() {
   paint(
     $('panel-mine'),
     pageHead(W('我的', 'Mine'), '', nothingFollowed ? '' : mineLine) +
-    ((html && (nothingFollowed ? html + hint : heroHtml + html)) ||
+    ((html('') && (nothingFollowed ? html('') + hint : onBoard() ? html(heroHtml) : heroHtml + html(''))) ||
       emptyHtml({ icon: 'star', title: W('追蹤法規和法案', 'Follow laws and bills'), body: W('按 ☆，修法和進度會出現在這裡', 'Tap ☆ to see changes and progress here'), action: `<div class="lw-empty-acts"><a class="q-btn primary" href="#tab=bills">${W('看立法動態', 'See bills')}</a><a class="q-btn" href="#tab=laws">${W('瀏覽法規', 'Browse laws')}</a></div>`, art: 'law-follow', cls: 'lw-mine-empty' }))
   );
   wireTitles($('panel-mine'));
@@ -4189,7 +4214,7 @@ async function openPerson(id) {
     );
   }).catch(() => {});
   const bills = h('div', { class: 'lw-person-sec', html: x.bills?.length ? `<h4>${W(`提案（${Number(row.counts.bills).toLocaleString('en-US')}）`, `Bills (${Number(row.counts.bills).toLocaleString('en-US')})`)}</h4><div class="lw-list in-sheet wrap">${x.bills.slice(0, 15).map(b => `<a class="lw-row" href="https://ppg.ly.gov.tw/ppg/bills/${esc(b[0])}/details" target="_blank" rel="noopener"><span class="lw-row-text"><span class="lw-row-name">${esc(b[2])}</span><small>${esc([shortDay(b[1]), b[3]].filter(Boolean).join(' · '))}</small></span></a>`).join('')}</div>` : '' });
-  sheet({ title: W('立委', 'Legislator'), lead: follow, closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', body: [head, tiles, clips, votes, bills], onClose: () => location.hash.startsWith('#who=') && history.replaceState(history.state, '', '#tab=bills') });
+  beside({ title: W('立委', 'Legislator'), lead: follow, closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', body: [head, tiles, clips, votes, bills], onClose: giveBack('who', '#tab=bills') });
 }
 
 // 預算: the term's budgets (yearly 總預算, 追加, 特別), each by its stage, and
@@ -4311,8 +4336,8 @@ async function openBudget(k) {
   if (!x) return;
   const m = x.money;
   const body = h('div', { class: 'lw-bud-page' });
-  const close = () => location.hash.includes('budget=') && history.replaceState(history.state, '', '#tab=bills&f=budget');
-  sheet({ title: W('預算', 'Budget'), closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', body: [body], onClose: close });
+  const close = giveBack('budget', '#tab=bills&f=budget');
+  beside({ title: W('預算', 'Budget'), closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', body: [body], onClose: close });
   const head = `<h2 class="lw-item-name lw-big-name">${esc(budgetName(x))}</h2><div class="lw-meta"><span class="lw-bill-stage ${budgetTone(x.stage, x.k)}">${esc(budgetStep(x.stage))}</span>${(sd => (sd ? `<span class="lw-tag">${esc(shortDay(sd))}</span>` : ''))((r => r.days[r.now])(stepsOf(x)) || x.done || x.last)}</div><div class="lw-bud-road">${roadHtml(x, true)}<span class="lw-bud-road-note">${roadLine(x, true).map(dueSpan).join('')}</span></div>`;
   const steps = x.flow?.length ? `<section class="lw-person-sec"><h4>${W('進度', 'Steps')}</h4><ol class="lw-timeline">${x.flow.map(f => `<li class="done"><b>${esc(budgetStep(f[1]))}</b><span>${esc(shortDay(f[0]))}</span></li>`).join('')}</ol></section>` : '';
   const votesBox = h('section', { class: 'lw-person-sec' });
@@ -4589,7 +4614,7 @@ async function openMeet(id, d = '') {
   if (m.why) body.push(h('details', { class: 'lw-fold' }, [h('summary', { text: W('會議事由', 'What’s on it, as listed') }), h('div', { class: 'lw-meet-why', html: proseHtml(m.why, state.names) })]));
   const links = [x.ppg && `<a class="q-btn block" href="${esc(x.ppg)}" target="_blank" rel="noopener">${W('立法院議事網', 'Legislative Yuan page')}</a>`, ...(['ahead', 'later', 'off'].includes(st) ? [] : m.videos).slice(0, 2).map((v, i) => `<a class="q-btn block" href="${esc(v)}" target="_blank" rel="noopener">${W(`會議影片 ${m.videos.length > 1 ? i + 1 : ''}（IVOD）`, `Meeting video ${m.videos.length > 1 ? i + 1 : ''} (IVOD)`)}</a>`)].filter(Boolean).join('');
   if (links) body.push(h('div', { class: 'lw-meet-links', html: links }));
-  sheet({ title: roomShort(m), closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', body, onClose: () => location.hash.startsWith('#meet=') && history.replaceState(history.state, '', '#tab=bills&f=agenda') });
+  beside({ title: roomShort(m), closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', body, onClose: giveBack('meet', '#tab=bills&f=agenda') });
 }
 
 // ---- Icons (the app's own, line-drawn) ------------------------------------------------
@@ -4857,7 +4882,7 @@ async function councilList(out) {
   // A wide page: the council's 議程 and video beside the town's 代表會; then its councillors,
   // bills and sessions, each across the page, the county's other towns last. With no town picked yet, the towns sit
   // beside the 議程 to pick from. A phone: one column in the same order.
-  const html = `<div class="lw-council">${pick}${liveBox}${facts}${follows}${cols([[agenda, 0], [myTown, 1], [video, 0], ...(myTown ? [] : [[towns, 1]])])}${people}${bills}${sessions}${myTown ? towns : ''}</div>`;
+  const html = `<div class="lw-council">${pick}${liveBox}${facts}${follows}${cols([[agenda, 0], [myTown, 1], [video, 0, 2], ...(myTown ? [] : [[towns, 1]])])}${people}${bills}${sessions}${myTown ? towns : ''}</div>`;
   paint(out, html);
   councilAgenda(c, out);
   councilLive(c, out);
@@ -5011,7 +5036,7 @@ async function councilSession(c, x) {
   const sitBox = h('div', { html: section(W('開會', 'Sittings'), '<span class="q-skel" style="display:block;height:96px"></span>') });
   const billBox = h('div', { html: x.bills ? section(W(`提案 ${x.bills.toLocaleString()}`, `Bills ${x.bills}`), '<span class="q-skel" style="display:block;height:160px"></span>') : '' });
   const head = h('div', { html: `<h2 class="lw-item-name">${esc(x.n)}</h2><p class="lw-person-line">${esc([c.n, `${shortDay(x.from)}${x.to ? `–${shortDay(x.to)}` : ''}`].join(' · '))}</p>${mine.length ? section(W(`影音 ${mine.length}`, `Video ${mine.length}`), `<div class="lw-list in-sheet wrap">${mine.slice(0, 6).map(vidRow).join('')}</div>${mine.length > 6 ? `<button type="button" class="lw-more" data-ccvids>${W(`看全部影音（${mine.length}）`, `All video (${mine.length})`)}</button>` : ''}`) : ''}` });
-  const s = sheet({ title: x.n.replace(/^第\d+屆/, ''), closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', detent: 'large', body: [head, sitBox, billBox] });
+  const s = beside({ title: x.n.replace(/^第\d+屆/, ''), closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', detent: 'large', body: [head, sitBox, billBox] });
   ccJson(ccSittings(c.c, x.id))
     .then(r => {
       const sits = saneSittings((r.sittings || []).map(compactSitting).filter(Boolean), c.sessions);
@@ -5082,7 +5107,7 @@ async function councilPicker() {
 async function openCouncilBill(id) {
   const box = h('div', { class: 'lw-cbill-body', html: '<span class="q-skel" style="display:block;height:160px"></span>' });
   // Large: over a councillor's sheet it covers it whole, not half (Jay 11-10).
-  sheet({ title: W('議會提案', 'Council bill'), closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', detent: 'large', body: [box] });
+  beside({ title: W('議會提案', 'Council bill'), closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', detent: 'large', body: [box] });
   let b;
   try {
     // One read from the council's own site (新竹縣, 新竹市, 花蓮縣): what's asked, who, and its page there.
@@ -5140,7 +5165,7 @@ async function openCouncilor(name, code = '') {
   const head = h('div', { class: 'lw-person-head', html: `${personPhoto(x, 'lg')}<div><h2>${esc(x.n)}</h2><div class="lw-meta"><span class="lw-party" style="--p:${partyColor(x.party)}">${esc(partyShort(x.party))}</span><span class="lw-tag">${esc(`${c.city}${x.area}`)}</span>${x.title ? countTag(x.title, 'indigo') : ''}</div></div>` });
   // Their 質詢 on video, where the council files recordings by councillor (高雄).
   const clipBox = h('div', { class: 'lw-person-sec', html: c.video?.clips ? `<h4>${W('質詢影片', 'Questions on video')}</h4>${skel}` : '' });
-  const s = sheet({ title: W('議員', 'Councillor'), lead: follow, closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', body: [head, clipBox, list, talk] });
+  const s = beside({ title: W('議員', 'Councillor'), lead: follow, closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet', body: [head, clipBox, list, talk] });
   list.addEventListener('click', e => e.target.closest('[data-cbill]') && openCouncilBill(e.target.closest('[data-cbill]').dataset.cbill));
   if (c.video?.clips) {
     let clips = [];
@@ -5194,7 +5219,7 @@ async function openTown(tc) {
   // (A computer: a wide sheet, its parts two by two, Jay 11-14 "you don't have
   // to limit the sheet to this phone like size"; a phone: one after another.)
   const body = h('div', { html, class: 'lw-town-body' });
-  const s = sheet({ title: W('代表會', 'Township council'), closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet q-sheet-wide', body: [body] });
+  const s = beside({ title: W('代表會', 'Township council'), closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet q-sheet-wide', body: [body] });
   townVideos(body, t, vids, body.querySelector('.lw-person-line'));
   return s;
 }
@@ -5276,7 +5301,7 @@ async function townSheet(t, own, vids = []) {
   // (A computer: a wide sheet, its parts two by two, Jay 11-14 "you don't have
   // to limit the sheet to this phone like size"; a phone: one after another.)
   const body = h('div', { html, class: 'lw-town-body' });
-  const s = sheet({ title: W('代表會', 'Township council'), closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet q-sheet-wide', body: [body] });
+  const s = beside({ title: W('代表會', 'Township council'), closeLabel: W('關閉', 'Close'), cls: 'lw-item-sheet q-sheet-wide', body: [body] });
   // (Its own site's sessions first: their days, papers and recordings; the YouTube channel's after.)
   townVideos(body, t, vids, body.querySelector('[data-townlist]')?.closest('.lw-sec') || body.querySelector('.lw-town-now')?.closest('.lw-list') || body.querySelector('.lw-person-line'));
   body.addEventListener('click', e => {

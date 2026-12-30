@@ -1045,6 +1045,7 @@ function readLaw(p, a = '') {
 
 let lawRun = 0;
 async function openLaw(p, at, find = '') {
+  kitUI.usageCount?.('read', 'law');
   const panel = $('panel-laws');
   // (Read over where you are: not 最近看過, not 繼續閱讀.)
   const over = Boolean(panel.closest('dialog'));
@@ -1901,6 +1902,7 @@ function fitJdPoints(root) {
 
 // A judgment: the outcome first in plain words, then who, then the reasons a point at a time.
 async function openJudgment(u, label = '') {
+  kitUI.usageCount?.('read', 'judgment');
   const body = h('div', { class: 'lw-page lw-jd', html: `<p class="lw-page-wait q-skel"></p><p class="lw-page-wait q-skel"></p><p class="lw-page-wait q-skel short"></p>` });
   beside({ title: W('判決', 'Ruling'), closeLabel: W('關閉', 'Close'), body, detent: 'large' });
   if (label) noteRead({ kind: 'judgment', id: u, title: label, href: u, sub: '' });
@@ -2079,6 +2081,7 @@ function pinVideo(body) {
   band.append(v);
 }
 async function openClip(id, label = '') {
+  kitUI.usageCount?.('read', 'clip');
   const body = h('div', { class: 'lw-clip-sheet', html: `<div class="lw-video q-skel"></div>` });
   sheet({ title: label.slice(0, 40) || W('質詢影片', 'Speech video'), closeLabel: W('關閉', 'Close'), body });
   try {
@@ -2202,6 +2205,7 @@ function foldLong(el, lines = 5) {
 
 // A bill by its 立法院 number, read in the app: who, why, its steps and 對照表.
 async function openBillById(id) {
+  kitUI.usageCount?.('read', 'bill');
   const body = h('div', { class: 'lw-page', html: `<p class="lw-page-wait q-skel"></p><p class="lw-page-wait q-skel"></p>` });
   beside({ title: W('法案', 'Bill'), closeLabel: W('關閉', 'Close'), body, detent: 'large' });
   try {
@@ -2726,6 +2730,7 @@ const ruleLink = (x, cls, inner) => (x.text && x.dir ? `<a class="${cls}" href="
 
 async function ask(text) {
   if (chat.busy) return;
+  kitUI.usageCount?.('ask', chat.docs.length ? 'paper' : chat.turns.length ? 'more' : 'new');
   if (state.tab !== 'ask') {
     showTab('ask');
     drawAsk();
@@ -3117,6 +3122,7 @@ document.addEventListener('click', e => e.target.closest('.lw-bill-court') && bi
 // ---- A ruling, opened ---------------------------------------------------------------------
 
 function openRuling(id) {
+  kitUI.usageCount?.('read', 'ruling');
   if (isCons(id)) return openCons(id);
   const jcc = consOfJid(id);
   if (jcc) return openCons(jcc);
@@ -3440,6 +3446,7 @@ function noticeCard(n, day) {
 // authority, why (its 總說明), what it changes article by article (the new
 // text marked against today's, with the reason), and where to comment.
 async function openNotice(id) {
+  kitUI.usageCount?.('read', 'notice');
   const n = state.notices.find(x => x.id === id);
   if (!n) return;
   const day = today();

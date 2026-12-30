@@ -581,7 +581,9 @@ function asksHtml() {
 function topicList() {
   const counts = {};
   for (const r of state.rows) if (r[2] !== '命令' && !r[5]) counts[rowTopic(r)] = (counts[rowTopic(r)] || 0) + 1;
-  return `<div class="nv-topics q-rows-full q-rows-even">${Object.keys(TOPICS).map(id => `<a class="nv-topic" href="#tab=laws&amp;topic=${id}" style="--t:${TOPICS[id].color}">${topicTile(id, 'sm')}<span class="q-fit">${esc(topicName(id, en))}</span><small>${counts[id] || ''}</small></a>`).join('')}</div>`;
+  // (English names are long and a board's column narrow: the name whole, without its count.)
+  const long = en && onBoard();
+  return `<div class="nv-topics q-rows-full q-rows-even">${Object.keys(TOPICS).map(id => `<a class="nv-topic" href="#tab=laws&amp;topic=${id}" style="--t:${TOPICS[id].color}">${topicTile(id, 'sm')}<span class="q-fit">${esc(topicName(id, en))}</span><small>${long ? '' : counts[id] || ''}</small></a>`).join('')}</div>`;
 }
 // 最新動態: the law moving now, one row a side: 立法院 today (filled once its
 // agenda is read, its place held), the newest amendment, the newest ruling.

@@ -33,6 +33,9 @@ html.q-kb #panel-ask:not([hidden]) {
   margin: 0;
   padding: 0;
 }
+:root.q-side .lw-head {
+  padding: 0;
+}
 /* Home: no app name (Jay), only the date. */
 .lw-head.bare {
   padding: 0 0 12px;
@@ -4956,9 +4959,34 @@ html[data-app].q-wide .lw-board .nv-topics { grid-template-columns: repeat(auto-
 :root.q-wide #panel-bills > .lw-bill-doors {
   grid-column: 1;
 }
-:root.q-wide #panel-bills > .q-search {
+:root.q-wide:not(.q-side) #panel-bills > .q-search {
   grid-column: 2;
   margin-block: 4px 12px;
+}
+/* A phone on its side: the title, 立法院 | 地方 and the search in one row, the six doors under it,
+   each its mark beside its word. */
+:root.q-side #panel-bills {
+  grid-template-columns: auto auto minmax(180px, 1fr);
+  column-gap: 14px;
+}
+:root.q-side #panel-bills > :is(.lw-head, .lw-scope, .q-search) {
+  grid-column: auto;
+  grid-row: 1;
+  margin: 0 0 10px;
+}
+:root.q-side #panel-bills > .q-search {
+  min-height: 38px;
+}
+:root.q-side #panel-bills > .lw-bill-doors {
+  grid-column: 1 / -1;
+  margin: 0 0 10px;
+}
+:root.q-side .lw-bdoor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 4px;
+  border-radius: 12px;
 }
 /* A law on a computer: the card and the 目錄 beside the text, kept in view. */
 .lw-side-toc {
@@ -5472,7 +5500,7 @@ button.lw-track-head { width: 100%; box-sizing: border-box; margin: 0; border: 0
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
 /* The county's other towns, each with 我住這 to make it the reader's. */
-:root.q-wide #panel-bills > .lw-bill-doors[hidden] + .q-search {
+:root.q-wide:not(.q-side) #panel-bills > .lw-bill-doors[hidden] + .q-search {
   grid-column: 1 / -1;
 }
 :root:not(.q-wide) .lw-town-open .lw-row-val {
@@ -5772,6 +5800,10 @@ html[data-app] .nv-ask-text small {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+:root.q-side[data-app] .nv-ask-text small {
+  white-space: normal;
+  word-break: keep-all;
+}
 html[data-app] .nv-ask .lw-chev {
   flex: none;
   width: 8px;
@@ -5853,6 +5885,46 @@ html[data-app].q-wide .nv-find-head {
 html[data-app].q-wide .nv-way {
   min-height: 56px;
   flex-direction: row;
+}
+/* (A phone on its side: the line and what it does in one row, the field and its ways lower.) */
+html[data-app].q-side .nv-find {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 330px);
+  gap: 10px;
+  margin-top: 0;
+  padding: 14px 16px;
+}
+html[data-app].q-side .nv-find-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+}
+html[data-app].q-side .nv-find-title {
+  font-size: 20px;
+  line-height: 26px;
+}
+html[data-app].q-side .nv-find-sub {
+  font-size: 13px;
+  line-height: 18px;
+}
+html[data-app].q-side .nv-find-field {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 13px;
+}
+html[data-app].q-side .nv-find-input {
+  height: 44px;
+}
+html[data-app].q-side .nv-way {
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px;
+  border-radius: 13px;
+  font-size: 14px;
+}
+html[data-app].q-side .nv-way svg {
+  width: 18px;
+  height: 18px;
 }
 html[data-app].q-wide .nv-asks {
   grid-template-columns: repeat(3, minmax(0, 1fr));

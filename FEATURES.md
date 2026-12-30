@@ -41,4 +41,5 @@ To remove a feature on purpose, delete its line here in the same commit and say 
 - 裁判's courts as tiles, each with how many it holds; a court or a topic a page of the tab, ‹ back to the courts — `public/app.mjs`: `function courtTiles`, `rulingsBack`
 - 立法's hero: the term's bills step by step (提案 → 三讀), a step tapped for its bills — `public/app.mjs`, `public/lib/cards.mjs`: `lw-funnel-hero`, `export function billFunnel`
 - On an iPad or a computer: 首頁, 法規, 裁判 and 我的 in set columns; a bill, a 立委, a meeting, a ruling or a law from 問法律 opened beside the list, its row lit — `public/app.mjs`, `public/law.css`: `function setBoards`, `const beside`, `lw-board`
+- A phone on its side: the title, 立法院/地方 and the search in one row, 立法's six in one more; each tab in two set columns — `public/law.css`: `q-side`
 - 我的's hero: what's followed and how much moved since the last look — `public/app.mjs`: `件新進度`

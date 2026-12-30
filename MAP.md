@@ -105,8 +105,8 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
 - **Every screen** (kit DESIGN §10): a phone upright is one column; with room
   for two (a phone on its side, a tablet, a computer) the page grows to 1180
   and each tab lays its sections side by side (`cols()` in `app.mjs`: each
-  part names its column of two and of three; a tablet or a computer gets the
-  kit's board, `setBoards`), long lists run in two or three
+  part names its column of two and of three; each gets the kit's board,
+  `setBoards`), long lists run in two or three
   columns, cards in a grid. A bill, a 立委, a meeting, a ruling or a law from
   問法律 opens beside the list there (`beside`); a law from a list keeps the whole page. 問法律 and a law's text keep a reading width; on a
   computer a law's card and its 目錄 stand beside the text.

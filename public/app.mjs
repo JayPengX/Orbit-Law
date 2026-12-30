@@ -100,7 +100,7 @@ const zhIn = t => (en && /[\u4e00-\u9fff]/.test(t) ? `<span lang="zh-Hant">${esc
 let screen = kit.screenFit() || { wide: false, w3: false, float: false };
 // 法規's side shown: 'laws' or 'rulings' (裁判, a side of 法規 since Jay's 12-22 "re-organize freely").
 let lawSide = 'laws';
-const onBoard = () => Boolean(kitUI.board && screen.float);
+const onBoard = () => Boolean(kitUI.board && (screen.float || screen.side));
 const nCols = (most = 2) => Math.min(most, screen.w3 ? 3 : screen.wide ? 2 : 1);
 function cols(parts) {
   const shown = parts.filter(p => p[0]);
@@ -294,7 +294,7 @@ function showTab(id) {
   for (const t of TABS) $(`panel-${t}`).hidden = t !== id;
 }
 // A page's large title, a line over it, and its line of facts under it (DESIGN §1: never an explanation).
-const pageHead = (title, over = '', line = '') => `<header class="lw-head${title ? '' : ' bare'}">${over ? `<p class="lw-over">${esc(over)}</p>` : ''}${title ? `<h1 class="q-large-title q-nav-title" data-q-nav>${esc(title)}${line ? `<span class="q-nav-line">${esc(line)}</span>` : ''}</h1>` : ''}</header>`;
+const pageHead = (title, over = '', line = '') => `<header class="lw-head${title ? ' q-slim' : ' bare'}">${over ? `<p class="lw-over">${esc(over)}</p>` : ''}${title ? `<h1 class="q-large-title q-nav-title" data-q-nav>${esc(title)}${line ? `<span class="q-nav-line">${esc(line)}</span>` : ''}</h1>` : ''}</header>`;
 // A tab's large title folds into the kit's small glass bar as it scrolls away.
 const wireTitles = root => setTimeout(() => wireNavTitles(root));
 const headNode = (title, over, line) => h('div', { html: pageHead(title, over, line) }).firstChild;
@@ -680,7 +680,7 @@ const lawsHome = () => (lawSide === 'rulings' ? 'tab=laws&side=rulings' : 'tab=l
 // (Only on a side's first page: a topic, a kind, a court or a linked search has a head of its own.)
 const refreshSideLine = () => state.tab === 'laws' && !state.law && (lawSide === 'rulings' ? !rulingPage() : !state.kind && !state.topic && !state.linkedQuery) && setHeadLine($('panel-laws'), sideLine(lawSide));
 const sideSeg = kitUI.segmented([{ id: 'laws', label: W('法規', 'Laws') }, { id: 'rulings', label: W('裁判', 'Rulings') }], { big: true, value: 'laws', label: W('法規或裁判', 'Laws or rulings'), onChange: id => go(id === 'rulings' ? 'tab=laws&side=rulings' : 'tab=laws', { replace: true }) });
-sideSeg.classList.add('lw-scope', 'lw-side');
+sideSeg.classList.add('lw-scope', 'lw-side', 'q-slim');
 const dayAge = d => (Date.now() - Date.parse(String(d).replace(/^(\d{4})(\d{2})(\d{2}).*$/, '$1-$2-$3'))) / 864e5;
 function sideLine(side) {
   if (side === 'rulings') {
@@ -3220,7 +3220,7 @@ function drawBills() {
   if (!panel.firstChild) {
     // 立法院 | 地方 (Jay 11-14: the local side had been one door of seven): 地方 is the county council and the town's 代表會.
     const scope = kitUI.segmented([{ id: 'ly', label: W('立法院', 'Legislature') }, { id: 'local', label: W('地方', 'Local') }], { big: true, value: billFilter === 'council' ? 'local' : 'ly', label: W('立法院或地方', 'Legislature or local'), onChange: id => keepPlace(scope, () => setBillFilter(id === 'local' ? 'council' : lyDoor)) });
-    scope.classList.add('lw-scope');
+    scope.classList.add('lw-scope', 'q-slim');
     const doors = h('div', { class: 'lw-bill-doors', role: 'tablist' }, BILL_DOORS.filter(([id]) => id !== 'council').map(([id, label, tone]) => h('button', { type: 'button', class: `lw-bdoor ${tone}`, role: 'tab', 'data-door': id, html: `<span class="lw-door-ic">${DOOR_ICON[id]}</span><small>${esc(label)}</small>`, onclick: e => keepPlace(e.currentTarget, () => setBillFilter(id === 'bills' ? 'moving' : id)) })));
     const chips = h('div', { class: 'q-chips lw-chips', id: 'bill-stages', role: 'tablist' }, BILL_FILTERS.map(([id, label]) => h('button', { type: 'button', class: 'q-chip', role: 'tab', 'data-f': id, text: label, onclick: e => keepPlace(e.currentTarget, () => setBillFilter(id)) })));
     // The stage chips sit above 這週 so a tap never moves them.

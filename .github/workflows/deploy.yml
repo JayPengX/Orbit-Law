@@ -43,6 +43,11 @@ jobs:
       - run: ln -sfn .shared/kit .kit
       - name: Run tests
         run: npm test
+      # ask.mjs, as the Worker the AI apps' door asks (Orbit-Core deploy/cf-ask.mjs), before anything is minified.
+      - name: Its answers for the AI apps
+        run: node .shared/deploy/cf-ask.mjs Orbit-Law
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       # The newest data data.yml built (unpacked). None kept (the first run, or the cache emptied):
       # nothing is published (quietly: the live site stays), and a data build is asked for, which
       # starts this workflow again when it is done.

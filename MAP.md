@@ -418,6 +418,7 @@ Jay's rules for Law, dated (MM-DD, 2026), newest wins. The family's rules are in
 | `public/lib/agency.mjs`, `local.mjs`, `news.mjs`, `notices.mjs` | 行政規則, 地方法規, 政府公告, 預告 |
 | `public/lib/search.mjs`, `fulltext.mjs`, `find.mjs`, `topics.mjs` | Finding a law or article, full text, topics |
 | `public/lib/foryou.mjs` | 首頁's 為你推薦 (the kit's engine) |
+| `ask.mjs` | What an AI app is told (the door's `mcp/law.js` asks it by name): the screens' own search, readers and lists, said in words; deployed as `orbit-ask-law` (Core's `deploy/ask-worker.mjs`), keeps nothing asked, never 問法律. A new feature gets its answer there too |
 | `public/lib/ask.mjs`, `chat.mjs`, `chats.mjs` | The proxy's `/law-ask` and `/law-chat`; saved chats |
 | `public/lib/minutes.mjs`, `weekly.mjs` | 會議紀錄變表格; 這一週 (法案週報) |
 | `public/lib/view.mjs`, `stack.mjs`, `store.mjs` | Articles and timeline as HTML; what opens over where you are, laws read over it; follows, bookmarks, recent (this device) |
